@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Simulasi 3D Rugi Energi Transformator Inti Ferit — Tugas Medan Elektromagnetik</title>
 <link rel="icon" href="data:," />
 <script type="importmap">
@@ -110,11 +110,6 @@
   .restore-btn.show { display: inline-block; }
   #btnRestoreLeft { left: 12px; }
   #btnRestoreRight { right: 12px; }
-  @media (max-width: 760px) {
-    .topbar { height: 80px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding-inline: 10px; }
-    .top-actions { max-width: 100%; overflow-x: auto; white-space: nowrap; }
-    .dock-left, .dock-right, .restore-btn { top: 92px; }
-  }
 
   .sec-lbl {
     font-family: var(--mono); font-size: 0.66rem; font-weight: 700;
@@ -234,18 +229,6 @@
     margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--rule);
   }
   .cam-zoom input[type="range"] { width: 110px; height: 20px; }
-  @media (max-width: 680px) {
-    .cam-bar { width: max-content; max-width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
-    .cam-zoom {
-      flex: 1 0 100%; justify-content: center;
-      margin-left: 0; padding: 4px 0 0; border-left: 0; border-top: 1px solid var(--rule);
-    }
-    .cam-zoom input[type="range"] { flex: 1; }
-  }
-  @media (max-width: 450px) {
-    .cam-bar > span { display: none; }
-    .cam-bar > .cam-btn { padding-inline: 5px; }
-  }
   #btnPresentation { order: -1; white-space: nowrap; }
   #btnPresentation[aria-expanded="true"] { background: var(--teal); border-color: var(--teal); }
   .present-card {
@@ -301,13 +284,63 @@
   .math-frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
   .math-frac > span:last-child { padding: 1px 3px 0; }
   @media (max-width: 1050px) { .present-card { left: 50%; } }
-  @media (max-width: 680px) {
-    .present-card { bottom: 106px; max-height: 43vh; }
-    .present-body { grid-template-columns: 1fr; }
-    .present-head { flex-wrap: wrap; }
-  }
-  @media (max-width: 420px) {
-    .present-dots { display: grid; grid-template-columns: repeat(6, 18px); gap: 4px; }
+  @media (max-width: 768px) {
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: max(8px, env(safe-area-inset-left, 0px));
+      --safe-right: max(8px, env(safe-area-inset-right, 0px));
+      --top-clear: calc(98px + var(--safe-top));
+      --bottom-clear: calc(94px + var(--safe-bottom));
+    }
+    html, body { height: 100vh; height: 100dvh; overscroll-behavior: none; }
+    #viewport canvas { touch-action: none; }
+    button, .present-script { min-height: 34px; touch-action: manipulation; }
+    .topbar {
+      height: var(--top-clear); padding: calc(4px + var(--safe-top)) var(--safe-right) 4px var(--safe-left);
+      flex-direction: column; align-items: stretch; justify-content: center; gap: 3px;
+    }
+    .brand h1 { font-size: 0.79rem; line-height: 1.18; }
+    .top-actions { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; padding: 2px 0; }
+    .top-actions button { flex-shrink: 0; }
+    .restore-btn { top: calc(var(--top-clear) + 7px); }
+    #btnRestoreLeft { left: var(--safe-left); }
+    #btnRestoreRight { right: var(--safe-right); }
+    .dock-left, .dock-right {
+      z-index: 24; left: var(--safe-left); right: var(--safe-right);
+      top: auto; bottom: var(--bottom-clear); width: auto; max-width: calc(100vw - 16px);
+      max-height: min(62vh, calc(100vh - var(--top-clear) - var(--bottom-clear) - 48px));
+      max-height: min(62dvh, calc(100dvh - var(--top-clear) - var(--bottom-clear) - 48px));
+      transition: none;
+    }
+    .dock-left, .tab-body, .present-body { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    body:not(.docks-ready) :is(.dock-left, .dock-right),
+    .dock-left.minimized, .dock-right.minimized { visibility: hidden; }
+    .cam-bar {
+      left: var(--safe-left); right: var(--safe-right);
+      bottom: calc(6px + var(--safe-bottom)); transform: none;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 3px 4px; gap: 3px;
+    }
+    .cam-bar > span { display: none; }
+    .cam-bar > .cam-btn { padding-inline: 2px; white-space: normal; line-height: 1.1; }
+    .cam-zoom {
+      grid-column: 1 / -1; margin-left: 0; padding: 3px 0 0;
+      border-left: 0; border-top: 1px solid var(--rule);
+    }
+    .cam-zoom input[type="range"] { flex: 1; min-width: 0; height: 34px; }
+    .present-card {
+      left: var(--safe-left); right: var(--safe-right); transform: none;
+      bottom: var(--bottom-clear); width: auto;
+      max-height: min(46vh, calc(100vh - var(--top-clear) - var(--bottom-clear) - 48px));
+      max-height: min(46dvh, calc(100dvh - var(--top-clear) - var(--bottom-clear) - 48px));
+    }
+    .present-head, .present-nav { flex-wrap: wrap; padding: 3px 6px; gap: 3px; }
+    .present-head .present-script { display: flex; align-items: center; }
+    .present-body { grid-template-columns: 1fr; gap: 7px; padding: 7px; min-height: 0; }
+    .present-nav .present-dots {
+      order: 1; flex: 1 0 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px;
+    }
+    .present-nav .present-dot { width: auto; height: 34px; }
   }
 </style>
 </head>
@@ -332,8 +365,8 @@
   </div>
 </div>
 
-<button id="btnRestoreLeft" class="restore-btn">+ Parameter</button>
-<button id="btnRestoreRight" class="restore-btn">+ Instrumen</button>
+<button id="btnRestoreLeft" class="restore-btn" aria-controls="dockLeft" aria-expanded="false">+ Parameter</button>
+<button id="btnRestoreRight" class="restore-btn" aria-controls="dockRight" aria-expanded="false">+ Instrumen</button>
 
 <!-- Left Control Dock -->
 <div class="dock-left" id="dockLeft">
@@ -1696,10 +1729,29 @@ function renderTableAndCharts() {
 const dockLeft = document.getElementById('dockLeft'), dockRight = document.getElementById('dockRight');
 const paneLive = document.getElementById('paneLive');
 const btnRL = document.getElementById('btnRestoreLeft'), btnRR = document.getElementById('btnRestoreRight');
+const mobileLayout = matchMedia('(max-width: 768px)');
 function setDockMinimized(dock, restore, minimized) {
   dock.classList.toggle('minimized', minimized);
   restore.classList.toggle('show', minimized);
+  restore.setAttribute('aria-expanded', !minimized);
+  if (!minimized && mobileLayout.matches) {
+    if (dock === dockLeft) setDockMinimized(dockRight, btnRR, true);
+    else setDockMinimized(dockLeft, btnRL, true);
+  }
 }
+function minimizeDocks() {
+  setDockMinimized(dockLeft, btnRL, true);
+  setDockMinimized(dockRight, btnRR, true);
+}
+if (mobileLayout.matches) minimizeDocks();
+document.body.classList.add('docks-ready');
+mobileLayout.addEventListener('change', event => {
+  if (event.matches) minimizeDocks();
+  else if (!presentation.hidden) {
+    setDockMinimized(dockRight, btnRR, false);
+    setPresentationHighlights(presentationSlides[currentSlide]);
+  }
+});
 document.getElementById('btnMinLeft').addEventListener('click', () => setDockMinimized(dockLeft, btnRL, true));
 btnRL.addEventListener('click', () => setDockMinimized(dockLeft, btnRL, false));
 document.getElementById('btnMinRight').addEventListener('click', () => setDockMinimized(dockRight, btnRR, true));
@@ -2064,7 +2116,11 @@ function setPresentationHighlights(slide) {
   if (!slide) return;
 
   const highlights = [...document.querySelectorAll(slide.highlights.join(', '))];
-  if (highlights.some(el => dockLeft.contains(el))) setDockMinimized(dockLeft, btnRL, false);
+  if (highlights.some(el => dockLeft.contains(el))) {
+    if (mobileLayout.matches) highlights.push(btnRL);
+    else setDockMinimized(dockLeft, btnRL, false);
+  }
+  if (mobileLayout.matches && highlights.some(el => dockRight.contains(el))) highlights.push(btnRR);
   highlights.forEach(el => el.classList.add('pres-highlight'));
   revealHighlights(dockLeft, highlights);
   revealHighlights(instrumentBody, highlights);
@@ -2154,7 +2210,8 @@ function showSlide(index) {
   setProbeMode(slide.probe ?? 'v1');
   setInstrumentTab(slide.tab ?? 'paneLive');
   setSignalView(slide.signal ?? 'bh');
-  setDockMinimized(dockRight, btnRR, false);
+  if (mobileLayout.matches) minimizeDocks();
+  else setDockMinimized(dockRight, btnRR, false);
   moveToCameraPreset(slide.camera);
   updateUI();
   renderTableAndCharts();
@@ -2175,8 +2232,11 @@ function closePresentation() {
   setPresentationHighlights();
   presentation.hidden = true;
   launchPresentation.setAttribute('aria-expanded', 'false');
-  setDockMinimized(dockLeft, btnRL, controlsWereMinimized);
-  setDockMinimized(dockRight, btnRR, instrumentWasMinimized);
+  if (mobileLayout.matches && !controlsWereMinimized && !instrumentWasMinimized) minimizeDocks();
+  else {
+    setDockMinimized(dockLeft, btnRL, controlsWereMinimized);
+    setDockMinimized(dockRight, btnRR, instrumentWasMinimized);
+  }
   updatePresentationProjection();
   launchPresentation.focus();
 }
@@ -2223,11 +2283,13 @@ document.addEventListener('keydown', event => {
   }
 });
 
-window.addEventListener('resize', () => {
+function resizeScene() {
   camera.aspect = window.innerWidth / window.innerHeight;
+  camera.zoom = mobileLayout.matches ? Math.min(1, camera.aspect / 0.90) : 1;
   updatePresentationProjection();
   renderer.setSize(window.innerWidth, window.innerHeight);
-});
+}
+window.addEventListener('resize', resizeScene);
 
 let lastTime = null, lastJitter = 0;
 function animate(now) {
@@ -2284,7 +2346,7 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
-updateUI(); renderTableAndCharts(); requestAnimationFrame(animate);
+resizeScene(); updateUI(); renderTableAndCharts(); requestAnimationFrame(animate);
 </script>
 </body>
 </html>

@@ -1,0 +1,114 @@
+NARASI VIDEO — RUGI ENERGI TRANSFORMATOR INTI FERIT EE33
+David · Radot · Callista · Luya · Widya
+
+Panduan rekaman: sekitar 6–8 menit. Nomor bagian mengikuti tombol Next di web.
+Catatan visual bukan bagian yang dibacakan. Angka selain ketebalan kertas
+dan celah bisa berubah sesuai pengaturan; sebutkan angka yang terlihat saat rekaman.
+
+01 — David | Latar belakang
+“Halo, kami David, Radot, Callista, Luya, dan Widya. Kita akan melihat
+bagaimana celah udara pada inti ferit EE33 memengaruhi rugi energi transformator.
+Energi yang tidak sampai ke beban sebagian besar berubah menjadi panas. Itu sebabnya
+rugi penting bagi efisiensi dan pendinginan. Pertanyaan kami: jika inti yang
+semula rapat diberi sela kertas HVS, bagaimana rugi energinya berubah?
+Angka yang akan kita lihat berasal dari simulasi, bukan pengukuran fisik.”
+
+02 — David | Rangkaian uji
+“Di sisi primer, sumber AC terhubung seri dengan resistor shunt dan lilitan
+primer. Di sisi sekunder, beban terhubung ke lilitan sekunder, bukan langsung ke
+sumber. Multimeter virtual membaca tegangan RMS di empat titik: sumber, shunt,
+primer, dan beban. Tiga pembacaan primer dipakai untuk mencari daya masuk;
+pembacaan beban dipakai untuk mencari daya keluar. Satu lembar HVS diasumsikan
+setebal 0,1 milimeter. Pada lintasan magnetik model ada dua bidang celah,
+jadi celah efektifnya dua kali ketebalan tumpukan.”
+
+03 — Radot | Struktur dan hukum Faraday
+“Inti EE33 terdiri dari dua belahan berbentuk E yang mengapit bobbin dan
+lilitan. Tampilan terbuka memperlihatkan kedua belahan itu. Ketika tertutup,
+ferit menyediakan jalur yang mudah dilalui fluks magnetik. Arus bolak-balik
+di primer membuat fluks berubah terhadap waktu. Fluks yang juga mengait
+lilitan sekunder kemudian menginduksi tegangan. Menurut Faraday, tegangan
+induksi sebanding dengan jumlah lilitan dan laju perubahan fluks. Tanda minus
+menyatakan bahwa induksi melawan perubahan yang menyebabkannya.”
+
+04 — Radot | Reluktansi dan induktansi
+“Kini kedua belahan dirapatkan kembali, dengan dua lembar HVS sebagai spacer.
+Dalam pendekatan rangkaian magnetik, reluktansi menyatakan hambatan terhadap
+terbentuknya fluks. Reluktansi inti dijumlahkan dengan reluktansi dua celah.
+Permeabilitas ferit jauh lebih tinggi daripada udara, jadi celah yang pendek
+pun dapat menambah reluktansi secara nyata. Karena induktansi magnetisasi
+berbanding terbalik dengan reluktansi total, celah yang lebih besar menurunkan L-m.”
+
+05 — Callista | Acuan: 0 lembar
+“Kita mulai dari inti rapat, tanpa kertas. Ini kondisi acuan dengan reluktansi
+paling rendah dan induktansi magnetisasi paling tinggi dalam model. Pada
+grafik, H adalah kuat medan magnet dan B adalah rapat fluks. Titik yang
+bergerak menelusuri perubahan H dan B selama satu siklus; animasinya
+diperlambat supaya terlihat. Kurva efektif di kondisi acuan ini paling curam.”
+
+06 — Callista | 2 lembar
+“Sekarang dua lembar menghasilkan celah efektif 0,40 milimeter. Kurva aktif
+lebih landai daripada kurva acuan putus-putus. Artinya, rangkaian magnetik
+dengan celah menghasilkan perubahan B yang lebih kecil untuk perubahan H
+yang sama. Ini akibat adanya celah, bukan karena sifat ferit berubah.
+Sebagian garis medan juga melebar di tepi celah. Efek ini disebut fringing.”
+
+07 — Callista | 5 lembar
+“Pada lima lembar, celah efektif mencapai satu milimeter. Reluktansi udara
+kini mendominasi dan L-m makin rendah. Jika tegangan primer dan frekuensi
+tetap, penurunan L-m menaikkan arus magnetisasi. Dalam rangkaian lengkap,
+tegangan primer juga ikut berubah karena ada shunt. Jadi pembacaan I-satu
+adalah arus primer total; nilainya tidak sama dengan arus magnetisasi saja.”
+
+08 — Luya | Penurunan metode tiga voltmeter
+“Probe berpindah otomatis di empat titik. Tiga pembacaan pada sisi primer
+adalah tegangan sumber, shunt, dan primer. Karena shunt resistif, tegangannya
+sefase dengan arus. Pada diagram Fasor 3VM, V-R mendatar, V-satu membentuk
+sudut fi, dan panah resultannya adalah tegangan sumber. Saat besar
+resultan dikuadratkan, muncul suku silang dua V-R V-satu
+kosinus fi. Dengan V-R sama dengan I-satu kali R-s, suku itu memberi daya
+aktif primer lewat persamaan di layar. Pembacaan V-dua melengkapi perhitungan:
+daya beban adalah V-dua kuadrat dibagi R-L. Selisih daya masuk dan keluar
+adalah rugi daya. Dikalikan durasi, hasilnya rugi energi dalam joule.
+Bilah Aliran Daya membagi daya aktif primer menjadi daya beban, rugi
+tembaga, dan rugi inti.”
+
+09 — Luya | Osiloskop dan faktor daya
+“Osiloskop memperlihatkan dua gelombang primer. Pada kondisi induktif,
+puncak arus muncul setelah puncak tegangan. Selisih waktu tersebut berkaitan
+dengan sudut fase fi. Untuk gelombang sinusoidal, faktor daya adalah kosinus
+fi. Perkalian tegangan dan arus RMS saja memberi daya semu, bukan daya aktif.
+Faktor daya mengubah daya semu itu menjadi daya aktif yang masuk.”
+
+10 — Widya | Lima variasi dan rincian rugi
+Catatan visual: sweep berjalan otomatis. Uraian grafik bisa diteruskan setelah
+kelima titik muncul; tidak perlu menekan tombol pencatatan.
+“Kita sekarang membandingkan 0, 1, 2, 3, dan 5 lembar dengan pengaturan yang
+sama. Setiap titik mewakili satu variasi. Rugi total terdiri dari rugi tembaga
+pada lilitan dan rugi inti. Pada pengaturan demo, arus primer naik saat celah
+melebar; karena rugi tembaga bergantung pada kuadrat arus, kontribusinya
+meningkat. Tegangan sekunder turun dan persentase daya yang sampai ke beban
+ikut turun. Kurva ini menunjukkan hasil model pada kondisi yang sama, bukan
+aturan bahwa semua transformator selalu mengikuti besaran tren ini.”
+
+11 — Callista & Widya | Perbandingan material inti
+Catatan visual: slide mulai dengan ferit dan otomatis beralih ke SiFe. Tombol
+perbandingan bisa dipakai mengulang pergantian jika kedua tampilan perlu direkam.
+Callista: “Sekarang jumlah kertas dan frekuensinya sama; yang berubah hanya
+material inti. Model memakai batas saturasi sekitar 0,4 tesla untuk ferit
+MnZn dan 1,4 tesla untuk besi laminasi SiFe. Ini batas material pada model,
+bukan berarti inti mencapai saturasi dalam demo.”
+Widya: “Pada kondisi 50 hertz ini, model SiFe menghasilkan kurva histeresis
+lebih lebar dan rugi inti lebih besar. Rugi inti mencakup histeresis dan arus
+eddy. Laminasi membatasi lintasan arus eddy, tetapi tidak menghilangkannya.
+Jadi batas saturasi yang lebih tinggi tidak otomatis berarti rugi inti lebih
+rendah pada kondisi kerja yang sama.”
+
+12 — David | Kesimpulan
+“Ada tiga kesimpulan. Pertama, celah udara menaikkan reluktansi, menurunkan
+induktansi magnetisasi, dan membuat kurva B–H efektif lebih landai. Kedua,
+metode tiga voltmeter memberi daya aktif primer; selisih dengan daya beban
+memberi rugi daya transformator. Ketiga, pada pengaturan simulasi ini rugi
+tembaga mendominasi kenaikan rugi total, sementara efisiensi turun ketika
+celah bertambah. Ringkasan di layar memuat hasil kelima variasi. Saya David,
+bersama Radot, Callista, Luya, dan Widya. Terima kasih.”
