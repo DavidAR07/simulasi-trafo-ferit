@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulasi 3D Rugi Energi Transformator Inti Ferit — Tugas Medan Elektromagnetik</title>
+<link rel="icon" href="data:," />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+<style>
+  :root {
+    --paper: rgba(250, 249, 246, 0.94);
+    --paper-solid: #faf9f6;
+    --ink: #1c1917;
+    --ink-soft: #57534e;
+    --rule: #d6d3d1;
+    --rule-strong: #1c1917;
+    --amber: #b45309;
+    --amber-bright: #f59e0b;
+    --teal: #0f766e;
+    --crimson: #b91c1c;
+    --lcd-bg: #141c18;
+    --lcd-fg: #a7f3d0;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--sans);
+    background: #d8ddd9;
+    color: var(--ink);
+  }
+
+  #viewport {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab;
+  }
+  #viewport:active { cursor: grabbing; }
+
+  /* Technical Instrument Top Strip */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 25;
+    background: var(--paper-solid);
+    border-bottom: 1.5px solid var(--rule-strong);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 12px;
+  }
+  .brand {
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .brand h1 {
+    font-size: 0.88rem; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--ink-soft);
+  }
+  @media (max-width: 1280px) { .brand-sub { display: none; } }
+
+  .top-actions { display: flex; gap: 6px; align-items: center; }
+
+  button {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
+    padding: 5px 10px; border: 1px solid var(--rule-strong);
+    background: var(--paper-solid); color: var(--ink); cursor: pointer;
+    border-radius: 2px; transition: background 0.12s, color 0.12s;
+  }
+  button:hover { background: var(--ink); color: #faf9f6; }
+  button.btn-solid { background: var(--ink); color: #faf9f6; }
+  button.btn-solid:hover { background: #44403c; }
+  button.btn-accent { background: var(--teal); border-color: var(--teal); color: #fff; }
+  button.btn-accent:hover { background: #115e59; }
+  button.power-on { background: #ecfdf5; border-color: var(--teal); color: var(--teal); }
+  button.power-off { background: #fef2f2; border-color: var(--crimson); color: var(--crimson); }
+
+  /* Side Docks — Crisp Technical Sheet Style */
+  .dock-left, .dock-right {
+    position: fixed; top: 60px; bottom: 52px; z-index: 18;
+    background: var(--paper); backdrop-filter: blur(10px);
+    border: 1.5px solid var(--rule-strong); border-radius: 2px;
+    box-shadow: 4px 4px 0 rgba(28, 25, 23, 0.12);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .dock-left { left: 12px; width: 276px; padding: 12px; overflow-y: auto; }
+  .dock-right { right: 12px; width: 356px; display: flex; flex-direction: column; overflow: hidden; }
+
+  .dock-left.minimized { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+  .dock-right.minimized { transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+
+  .dock-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--rule-strong);
+  }
+  .dock-hdr span {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .min-btn { padding: 2px 7px; font-size: 0.68rem; border-color: var(--rule); color: var(--ink-soft); }
+  .min-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .restore-btn {
+    position: fixed; top: 60px; z-index: 20; display: none;
+    box-shadow: 3px 3px 0 rgba(28, 25, 23, 0.14);
+  }
+  .restore-btn.show { display: inline-block; }
+  #btnRestoreLeft { left: 12px; }
+  #btnRestoreRight { right: 12px; }
+  @media (max-width: 760px) {
+    .topbar { height: 80px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding-inline: 10px; }
+    .top-actions { max-width: 100%; overflow-x: auto; white-space: nowrap; }
+    .dock-left, .dock-right, .restore-btn { top: 92px; }
+  }
+
+  .sec-lbl {
+    font-family: var(--mono); font-size: 0.66rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft);
+    margin: 12px 0 7px; padding-bottom: 3px; border-bottom: 1px dashed var(--rule);
+  }
+  .ctrl { margin-bottom: 10px; }
+  .ctrl-row {
+    display: flex; justify-content: space-between; font-size: 0.76rem; margin-bottom: 4px;
+  }
+  .ctrl-val { font-family: var(--mono); font-weight: 700; color: var(--amber); }
+  input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; }
+
+  .preset-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 5px; }
+  .preset-btn { padding: 3px 0; font-size: 0.7rem; border-color: var(--rule); }
+  .preset-btn.active { background: var(--ink); color: #faf9f6; border-color: var(--ink); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  select, input[type="number"] {
+    width: 100%; padding: 4px 6px; border: 1px solid var(--rule);
+    background: #fff; color: var(--ink); font-family: var(--mono); font-size: 0.74rem;
+    border-radius: 2px;
+  }
+  .chk-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.75rem; padding: 4px 0;
+  }
+  .chk-row input { width: 14px; height: 14px; accent-color: var(--ink); cursor: pointer; }
+
+  /* Right Tabs */
+  .tabs {
+    display: flex; border-bottom: 1.5px solid var(--rule-strong); background: #f0eee9;
+  }
+  .tab-btn {
+    flex: 1; border: none; border-right: 1px solid var(--rule); border-radius: 0;
+    background: transparent; padding: 8px 4px; font-size: 0.7rem; color: var(--ink-soft);
+  }
+  .tab-btn.active { background: var(--paper-solid); color: var(--ink); font-weight: 700; }
+  .tab-btn:hover { background: var(--paper-solid); color: var(--ink); }
+  .tab-body { padding: 12px; overflow-y: auto; flex: 1; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Instrument LCDs */
+  .lcd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .lcd {
+    background: var(--lcd-bg); padding: 7px 9px; border: 1px solid #000; border-radius: 2px;
+  }
+  .lcd-lbl { font-family: var(--mono); font-size: 0.64rem; color: #86efac; opacity: 0.75; }
+  .lcd-num {
+    font-family: var(--mono); font-size: 1.18rem; font-weight: 700; color: var(--lcd-fg);
+    margin-top: 1px; letter-spacing: 0.02em;
+  }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+  .kpi {
+    background: #fff; border: 1px solid var(--rule); padding: 6px 7px; border-radius: 2px;
+  }
+  .kpi-lbl { font-family: var(--mono); font-size: 0.62rem; color: var(--ink-soft); text-transform: uppercase; }
+  .kpi-val { font-family: var(--mono); font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
+  .kpi.loss .kpi-val { color: var(--crimson); }
+  .kpi.energy .kpi-val { color: var(--amber); }
+  .kpi.eff .kpi-val { color: var(--teal); }
+
+  canvas.plot {
+    width: 100%; display: block; background: #fff;
+    border: 1px solid var(--rule-strong); border-radius: 2px; margin-bottom: 8px;
+  }
+  .segment { display: flex; gap: 4px; margin-bottom: 7px; }
+  .segment button { flex: 1; padding: 4px; border-color: var(--rule); font-size: 0.69rem; }
+  .segment button[aria-pressed="true"] { background: var(--ink); color: var(--paper-solid); border-color: var(--ink); }
+  .plot-meta { font: 0.68rem var(--mono); color: var(--ink-soft); }
+  .live-legend { font: 0.65rem/1.4 var(--mono); color: var(--ink-soft); }
+  #fieldLegend, #thermalLegend { margin: 0 0 4px; }
+  #fieldLegend { color: var(--teal); }
+  #thermalLegend { color: var(--crimson); }
+  #powerFlow { margin-bottom: 10px; padding: 6px 7px; border: 1px solid var(--rule); background: #fff; }
+  .flow-track { display: flex; height: 7px; border-radius: 2px; overflow: hidden; background: #e7e5e4; margin: 4px 0; }
+  .flow-key { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .flow-key b { display: block; }
+  [data-flow="pout"], [data-phasor="vtot"] { --series: var(--teal); }
+  [data-flow="pCopper"], [data-phasor="vr"] { --series: var(--amber); }
+  [data-flow="pCore"], [data-phasor="v1"] { --series: var(--crimson); }
+  .flow-track span { flex: none; background: var(--series); }
+  .flow-key b { color: var(--series); }
+  #phasorCanvas { margin-bottom: 4px; }
+  .chart-heading { align-items: center; font: 700 0.7rem var(--mono); }
+  .analysis-box { border: 1px solid var(--rule); border-left: 3px solid var(--teal); padding: 8px; background: #fff; font: 0.72rem/1.5 var(--mono); }
+  .analysis-box dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 4px 0 0; }
+  .analysis-box dd { font-weight: 700; }
+  .probe-tooltip {
+    position: fixed; pointer-events: none; z-index: 21; padding: 6px 8px;
+    background: var(--ink); color: var(--paper-solid); border: 1px solid var(--rule);
+    font: 0.72rem var(--mono); box-shadow: 2px 2px 0 #1c191740;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.7rem; font-family: var(--mono); }
+  th, td { padding: 5px 5px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { background: #f0eee9; color: var(--ink); font-weight: 700; border-bottom: 1.5px solid var(--rule-strong); }
+  th:first-child, td:first-child { text-align: left; }
+
+  /* Bottom Camera Strip */
+  .cam-bar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 4px; align-items: center;
+    background: var(--paper-solid); border: 1.5px solid var(--rule-strong);
+    padding: 4px 8px; border-radius: 2px;
+    box-shadow: 3px 3px 0 rgba(28, 25, 23, 0.14);
+  }
+  .cam-bar span { font-family: var(--mono); font-size: 0.68rem; color: var(--ink-soft); padding-right: 4px; }
+  .cam-btn { padding: 3px 8px; font-size: 0.7rem; border-color: var(--rule); white-space: nowrap; }
+  .cam-btn.active { background: var(--ink); color: #faf9f6; border-color: var(--ink); }
+  .cam-zoom {
+    display: flex; gap: 4px; align-items: center;
+    margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--rule);
+  }
+  .cam-zoom input[type="range"] { width: 110px; height: 20px; }
+  @media (max-width: 680px) {
+    .cam-bar { width: max-content; max-width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
+    .cam-zoom {
+      flex: 1 0 100%; justify-content: center;
+      margin-left: 0; padding: 4px 0 0; border-left: 0; border-top: 1px solid var(--rule);
+    }
+    .cam-zoom input[type="range"] { flex: 1; }
+  }
+  @media (max-width: 450px) {
+    .cam-bar > span { display: none; }
+    .cam-bar > .cam-btn { padding-inline: 5px; }
+  }
+  #btnPresentation { order: -1; white-space: nowrap; }
+  #btnPresentation[aria-expanded="true"] { background: var(--teal); border-color: var(--teal); }
+  .present-card {
+    position: fixed; z-index: 22; bottom: 50px; left: calc(50% - 40px); transform: translateX(-50%);
+    width: min(760px, calc(100% - 24px)); max-height: min(46vh, 420px);
+    display: flex; flex-direction: column; color: var(--ink); background: var(--paper-solid);
+    border: 1.5px solid var(--rule-strong); border-radius: 2px;
+    box-shadow: 4px 4px 0 #1c191728;
+  }
+  .present-card[hidden] { display: none; }
+  .present-head, .present-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px;
+    background: #f0eee9; font: 700 0.69rem var(--mono);
+  }
+  .present-head { border-bottom: 1px solid var(--rule-strong); }
+  .present-nav { border-top: 1px solid var(--rule); }
+  .present-meta, .present-actions, .present-dots { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .present-speaker { background: #e8efeb; color: #164e43; border: 1px solid #a8c8bf; padding: 3px 6px; }
+  .present-head button, .present-nav button, #btnCompareCore { padding: 3px 6px; font-size: 0.69rem; }
+  .present-head .present-script { padding: 3px 6px; color: var(--teal); text-underline-offset: 2px; }
+  .pres-highlight {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 4px #0f766e24;
+    animation: presPulse 2.6s ease-in-out infinite alternate;
+  }
+  .topbar .pres-highlight { outline-offset: 3px; }
+  .power-metric.pres-highlight { outline-offset: -2px; }
+  @keyframes presPulse {
+    from { box-shadow: 0 0 0 4px #0f766e24; }
+    to { box-shadow: 0 0 0 5px #0f766e40, 0 0 13px #0f766e25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pres-highlight { animation: none; }
+  }
+  .present-nav .present-dot {
+    width: 18px; height: 18px; padding: 0; display: grid; place-items: center;
+    border-color: var(--rule); font-size: 0.68rem;
+  }
+  .present-dot[aria-current="step"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .present-body { display: grid; grid-template-columns: 0.9fr 1.15fr; align-items: start; gap: 14px; padding: 10px; overflow-y: auto; }
+  .present-body[hidden] { display: none; }
+  .present-body h2 { font-size: 1rem; line-height: 1.2; margin-bottom: 6px; }
+  .present-body ul { padding-left: 16px; font-size: 0.76rem; line-height: 1.44; }
+  .present-body li + li { margin-top: 4px; }
+  #btnCompareCore { margin-top: 8px; }
+  .present-math { min-width: 0; padding: 6px 8px; background: #fff; border: 1px solid var(--rule); border-left: 3px solid var(--teal); }
+  .present-math h3 { font: 700 0.68rem var(--mono); color: var(--teal); margin-bottom: 4px; }
+  .math-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; font: 0.87rem/1.35 Georgia, serif; }
+  .math-line + .math-line { border-top: 1px solid #eeebe7; margin-top: 4px; padding-top: 4px; }
+  .math-frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; line-height: 1.15; }
+  .math-frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
+  .math-frac > span:last-child { padding: 1px 3px 0; }
+  @media (max-width: 1050px) { .present-card { left: 50%; } }
+  @media (max-width: 680px) {
+    .present-card { bottom: 106px; max-height: 43vh; }
+    .present-body { grid-template-columns: 1fr; }
+    .present-head { flex-wrap: wrap; }
+  }
+  @media (max-width: 420px) {
+    .present-dots { display: grid; grid-template-columns: repeat(6, 18px); gap: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport"></div>
+<div id="probeTooltip" class="probe-tooltip" hidden></div>
+
+<!-- Top Technical Bar -->
+<div class="topbar">
+  <div class="brand">
+    <h1>Simulasi 3D Rugi Energi Transformator Inti Ferit — Tugas Medan Elektromagnetik</h1>
+    <span class="brand-sub">// Metode 3 Voltmeter &middot; Variasi Air Gap Kertas HVS</span>
+  </div>
+  <div class="top-actions">
+    <button id="btnPresentation" type="button" class="btn-solid" aria-controls="presentation" aria-expanded="false">Presentasi</button>
+    <button id="btnPower" class="power-on">AC: ON</button>
+    <button id="btnRecord" class="btn-solid">+ Catat</button>
+    <button id="btnAutoSweep" class="btn-accent">Auto 5 Variasi</button>
+    <button id="btnExportCsv">CSV</button>
+    <button id="btnReset">Reset</button>
+  </div>
+</div>
+
+<button id="btnRestoreLeft" class="restore-btn">+ Parameter</button>
+<button id="btnRestoreRight" class="restore-btn">+ Instrumen</button>
+
+<!-- Left Control Dock -->
+<div class="dock-left" id="dockLeft">
+  <div class="dock-hdr">
+    <span>Parameter Uji</span>
+    <button id="btnMinLeft" class="min-btn">Hide</button>
+  </div>
+
+  <div class="sec-lbl" style="margin-top:0">01 // Celah Udara (Air Gap)</div>
+  <div class="ctrl" id="gapControl">
+    <div class="ctrl-row">
+      <span>Kertas HVS (0,1 mm/lbr)</span>
+      <span class="ctrl-val"><span id="lblSheets">2</span> lbr (<span id="lblGap">0.40</span> mm)</span>
+    </div>
+    <input type="range" id="sliderSheets" min="0" max="10" step="1" value="2" />
+    <div class="preset-row">
+      <button class="preset-btn" data-sheets="0">0</button>
+      <button class="preset-btn" data-sheets="1">1</button>
+      <button class="preset-btn active" data-sheets="2">2</button>
+      <button class="preset-btn" data-sheets="3">3</button>
+      <button class="preset-btn" data-sheets="5">5</button>
+      <button class="preset-btn" data-sheets="8">8</button>
+    </div>
+  </div>
+
+  <div class="sec-lbl">02 // Catu Daya &amp; Rangkaian</div>
+  <div class="ctrl">
+    <div class="ctrl-row">
+      <span>Tegangan AC (V<sub>total</sub>)</span>
+      <span class="ctrl-val"><span id="lblVin">9.0</span> V</span>
+    </div>
+    <input type="range" id="sliderVin" min="3" max="12" step="0.5" value="9" />
+  </div>
+
+  <div class="ctrl two-col">
+    <div>
+      <div class="ctrl-row"><span>Frekuensi</span></div>
+      <select id="selFreq">
+        <option value="50" selected>50 Hz</option>
+        <option value="200">200 Hz</option>
+        <option value="500">500 Hz</option>
+        <option value="1000">1000 Hz</option>
+      </select>
+    </div>
+    <div>
+      <div class="ctrl-row"><span>Durasi (t)</span></div>
+      <select id="selTime">
+        <option value="60" selected>60 dtk</option>
+        <option value="300">300 dtk</option>
+        <option value="3600">3600 dtk</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ctrl two-col">
+    <div>
+      <div class="ctrl-row"><span>N<sub>1</sub> (Primer)</span></div>
+      <input type="number" id="numN1" value="50" min="20" max="200" step="5" />
+    </div>
+    <div>
+      <div class="ctrl-row"><span>N<sub>2</sub> (Sekunder)</span></div>
+      <input type="number" id="numN2" value="50" min="20" max="200" step="5" />
+    </div>
+  </div>
+
+  <div class="ctrl two-col">
+    <div>
+      <div class="ctrl-row"><span>R<sub>s</sub> (&Omega;)</span></div>
+      <input type="number" id="numRs" value="10" min="1" max="100" />
+    </div>
+    <div>
+      <div class="ctrl-row"><span>R<sub>L</sub> (&Omega;)</span></div>
+      <input type="number" id="numRl" value="100" min="10" max="1000" step="10" />
+    </div>
+  </div>
+
+  <div class="sec-lbl">03 // Tampilan 3D &amp; Mode</div>
+  <div class="ctrl" id="coreControl">
+    <div class="ctrl-row">Material inti</div>
+    <div class="segment" role="group" aria-label="Material inti">
+      <button data-core="ferrite" aria-pressed="true">Ferit MnZn</button>
+      <button data-core="iron" aria-pressed="false">Besi SiFe</button>
+    </div>
+  </div>
+  <div class="ctrl" id="probeControl">
+    <div class="ctrl-row"><label for="selProbe">Probe DMM</label></div>
+    <select id="selProbe">
+      <option value="vtot">V_tot · Sumber AC</option>
+      <option value="vr">V_R · Shunt</option>
+      <option value="v1" selected>V_1 · Primer</option>
+      <option value="v2">V_2 · Sekunder</option>
+    </select>
+  </div>
+  <div class="chk-row"><label for="chkFlux">Medan Magnet B · 3D</label><input type="checkbox" id="chkFlux" checked /></div>
+  <div id="fieldLegend" class="live-legend" hidden></div>
+  <div class="chk-row"><label for="chkThermal">Mode Termal (Panas Rugi)</label><input type="checkbox" id="chkThermal" /></div>
+  <div id="thermalLegend" class="live-legend" hidden></div>
+  <div class="chk-row" id="explodeControl"><span>Mode Exploded (Buka Inti)</span><input type="checkbox" id="chkExplode" /></div>
+  <div class="chk-row"><span>Uji Tanpa Beban</span><input type="checkbox" id="chkNoLoad" /></div>
+  <div class="chk-row"><span>Noise Multimeter</span><input type="checkbox" id="chkNoise" checked /></div>
+</div>
+
+<!-- Right Instrument Dock -->
+<div class="dock-right" id="dockRight">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="paneLive">Multimeter &amp; B-H</button>
+    <button class="tab-btn" data-tab="paneCharts">Grafik</button>
+    <button class="tab-btn" data-tab="paneTable">Tabel (<span id="tabCount">0</span>)</button>
+    <button id="btnMinRight" class="tab-btn" style="flex:0 0 34px;border-right:none;" title="Minimize">&times;</button>
+  </div>
+
+  <div class="tab-body">
+    <div id="paneLive" class="tab-pane active">
+      <div class="lcd-grid">
+        <div class="lcd"><div class="lcd-lbl">V_TOTAL (AC RMS)</div><div class="lcd-num" id="lcdVtot">0.000 V</div></div>
+        <div class="lcd"><div class="lcd-lbl">V_R (SHUNT Rs)</div><div class="lcd-num" id="lcdVr">0.000 V</div></div>
+        <div class="lcd"><div class="lcd-lbl">V_1 (PRIMER N1)</div><div class="lcd-num" id="lcdV1">0.000 V</div></div>
+        <div class="lcd"><div class="lcd-lbl">V_2 (BEBAN RL)</div><div class="lcd-num" id="lcdV2">0.000 V</div></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi" id="currentReadout"><div class="kpi-lbl">Arus I1</div><div class="kpi-val" id="metI1">0.000 A</div></div>
+        <div class="kpi power-metric"><div class="kpi-lbl">P_in (3VM)</div><div class="kpi-val" id="metPin">0.000 W</div></div>
+        <div class="kpi power-metric"><div class="kpi-lbl">P_out</div><div class="kpi-val" id="metPout">0.000 W</div></div>
+        <div class="kpi loss power-metric"><div class="kpi-lbl">P_loss</div><div class="kpi-val" id="metPloss">0.000 W</div></div>
+        <div class="kpi energy power-metric"><div class="kpi-lbl">E_loss</div><div class="kpi-val" id="metEloss">0.0 J</div></div>
+        <div class="kpi eff"><div class="kpi-lbl">Efisiensi</div><div class="kpi-val" id="metEff">0.0 %</div></div>
+      </div>
+
+      <div id="powerFlow" class="live-legend" aria-label="Aliran daya aktif primer">
+        <div class="ctrl-row plot-meta"><strong>ALIRAN DAYA</strong><span id="flowTotal"></span></div>
+        <div class="flow-track" aria-hidden="true"><span data-flow="pout"></span><span data-flow="pCopper"></span><span data-flow="pCore"></span></div>
+        <div class="flow-key">
+          <div data-flow="pout"><b>P_out · Beban</b><span></span></div>
+          <div data-flow="pCopper"><b>P_cu · Tembaga</b><span></span></div>
+          <div data-flow="pCore"><b>P_core · Inti</b><span></span></div>
+        </div>
+      </div>
+      <div class="segment" role="group" aria-label="Tampilan sinyal">
+        <button data-signal="bh" aria-pressed="true">B-H Loop</button>
+        <button data-signal="scope" aria-pressed="false" aria-label="Osiloskop v(t), i(t)">Osiloskop</button>
+        <button data-signal="phasor" aria-pressed="false">Fasor 3VM</button>
+      </div>
+      <div id="signalBH">
+      <div class="ctrl-row plot-meta">
+        <span>B–H · aktif / putus: 0 lbr</span>
+        <span id="lblLm" style="color:var(--ink);font-weight:700">Lm=--</span>
+      </div>
+      <canvas id="bhCanvas" class="plot" width="328" height="205" aria-label="Kurva histeresis efektif dengan titik operasi bergerak"></canvas>
+      <div class="plot-meta">Titik operasi (H, B) · sapuan diperlambat</div>
+      </div>
+      <div id="signalScope" hidden>
+        <div class="ctrl-row plot-meta"><span id="scopePhase">φ —</span><span id="scopeFactor">cos φ —</span></div>
+        <canvas id="scopeCanvas" class="plot" width="656" height="410" aria-label="Gelombang tegangan dan arus primer"></canvas>
+        <div class="plot-meta">2 periode · sapuan diperlambat · skala vertikal terpisah</div>
+      </div>
+      <div id="signalPhasor" hidden>
+        <div class="ctrl-row plot-meta"><strong>SEGITIGA FASOR RMS</strong><span id="phasorPhase"></span></div>
+        <canvas id="phasorCanvas" class="plot" width="656" height="272" aria-label="Penjumlahan fasor tegangan shunt, primer, dan sumber"></canvas>
+        <div class="flow-key live-legend">
+          <div data-phasor="vr"><b>V_R · Shunt</b><span></span></div>
+          <div data-phasor="v1"><b>V_1 · Primer</b><span></span></div>
+          <div data-phasor="vtot"><b>V_total · Sumber</b><span></span></div>
+        </div>
+        <div class="live-legend">V_R ∥ I₁ · nilai model tanpa noise multimeter</div>
+      </div>
+    </div>
+
+    <div id="paneCharts" class="tab-pane">
+      <div class="ctrl-row chart-heading"><span>01 / RUGI DAYA (W)</span><button id="btnExportPng" disabled>Unduh PNG</button></div>
+      <canvas id="chartLoss" class="plot" width="656" height="280"></canvas>
+      <div class="ctrl-row chart-heading">02 / ENERGI RUGI (J)</div>
+      <canvas id="chartEnergy" class="plot" width="656" height="260"></canvas>
+      <div class="ctrl-row chart-heading">03 / EFISIENSI (%) &amp; ARUS (A)</div>
+      <canvas id="chartEff" class="plot" width="656" height="260"></canvas>
+      <div class="analysis-box">
+        <strong>Ringkasan Analisis Otomatis</strong>
+        <div id="trendSummary" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div id="paneTable" class="tab-pane">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Lbr</th><th>g_eff</th><th>VR</th><th>V1</th><th>V2</th><th>Ploss</th><th>Eloss</th><th>&eta;</th></tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <tr><td colspan="8" style="text-align:center;color:var(--ink-soft);padding:16px;">Klik "+ Catat" atau "Auto 5 Variasi"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Camera Strip -->
+<div class="cam-bar">
+  <span>VIEW:</span>
+  <button class="cam-btn" data-cam="bench">Sirkuit Full</button>
+  <button class="cam-btn active" data-cam="iso">Isometrik</button>
+  <button class="cam-btn" data-cam="gap">Zoom Celah</button>
+  <button class="cam-btn" data-cam="front">Depan</button>
+  <button class="cam-btn" data-cam="top">Atas</button>
+  <div class="cam-zoom">
+    <span id="zoomLabel">ZOOM:</span>
+    <button class="cam-btn" id="btnZoomOut" type="button" aria-label="Perkecil tampilan">−</button>
+    <input id="sliderZoom" type="range" min="0" max="100" step="1" aria-labelledby="zoomLabel" />
+    <button class="cam-btn" id="btnZoomIn" type="button" aria-label="Perbesar tampilan">+</button>
+  </div>
+</div>
+
+<section id="presentation" class="present-card" aria-label="Mode Presentasi" hidden tabindex="-1">
+  <div class="present-head">
+    <div class="present-meta" aria-live="polite">
+      <span id="presentCounter"></span>
+      <span id="presentSpeaker" class="present-speaker"></span>
+    </div>
+    <div class="present-actions">
+      <a class="present-script" href="./narasi-presentasi.txt" download>Unduh Narasi</a>
+      <button id="btnPresentMin" type="button" aria-controls="presentBody" aria-expanded="true">Minimize</button>
+      <button id="btnPresentClose" type="button">× Tutup</button>
+    </div>
+  </div>
+  <div id="presentBody" class="present-body">
+    <div>
+      <h2 id="presentTitle"></h2>
+      <ul id="presentPoints"></ul>
+      <button id="btnCompareCore" type="button" hidden>Toggle Ferit ↔ Besi</button>
+    </div>
+    <div class="present-math">
+      <h3>PERSAMAAN / PENURUNAN</h3>
+      <div id="presentEquations"></div>
+    </div>
+  </div>
+  <nav class="present-nav" aria-label="Navigasi slide">
+    <button id="btnPresentPrev" type="button">← Prev</button>
+    <div id="presentDots" class="present-dots" aria-label="Pilih slide"></div>
+    <button id="btnPresentNext" type="button">Next →</button>
+  </nav>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+
+// ==========================================
+// 1. PHYSICS ENGINE (EE33/14/13 PC40)
+// ==========================================
+const MU0 = 4 * Math.PI * 1e-7;
+const LE = 0.0675, AE = 1.19e-4, PAPER_MM = 0.10;
+const coreMaterials = {
+  ferrite: { permeability: 2200, saturation: 0.39, rc50: 85, lossExponent: 0.35, coercivity: 24 },
+  iron: { permeability: 3600, saturation: 1.40, rc50: 22, lossExponent: 0.70, coercivity: 108 }
+};
+
+const state = {
+  powerOn: true, sheets: 2, vin: 9.0, freq: 50, duration: 60,
+  n1: 50, n2: 50, rs: 10, rl: 100,
+  showFlux: true, thermalMode: false, explode: false, noLoad: false, noise: true, probeMode: 'v1', coreMaterial: 'ferrite',
+  records: [],
+  jitter: { vtot: 1, vr: 1, v1: 1, v2: 1 }
+};
+
+const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const cMul = (a, b) => [a[0]*b[0] - a[1]*b[1], a[0]*b[1] + a[1]*b[0]];
+const cDiv = (a, b) => { const d = b[0]*b[0] + b[1]*b[1]; return [(a[0]*b[0]+a[1]*b[1])/d, (a[1]*b[0]-a[0]*b[1])/d]; };
+const cPar = (a, b) => cDiv(cMul(a, b), cAdd(a, b));
+const cAbs = (a) => Math.hypot(a[0], a[1]);
+
+function computePhysics(sheetsOverride = null, useJitter = true) {
+  const coreMaterial = state.coreMaterial;
+  const core = coreMaterials[coreMaterial];
+  const sheets = sheetsOverride !== null ? sheetsOverride : state.sheets;
+  const d_mm = sheets * PAPER_MM;
+  const geff_mm = 2 * d_mm;
+  const geff_m = geff_mm * 1e-3;
+
+  const fringing = 1 + (geff_m / Math.sqrt(AE)) * 1.4;
+  const Lm = (state.n1 * state.n1) / (LE / (MU0 * core.permeability * AE) + geff_m / (MU0 * AE * fringing));
+  const omega = 2 * Math.PI * state.freq;
+  const Xm = omega * Lm;
+
+  const Rp = 0.018 * state.n1 + 0.15;
+  const Rs2 = 0.018 * state.n2 + 0.15;
+  const Xleak = omega * Lm * (0.015 + 0.18 * (geff_mm / 1.0));
+  const Rc = core.rc50 * Math.pow(state.n1 / 50, 2) * Math.pow(50 / state.freq, core.lossExponent);
+
+  const a = state.n1 / state.n2;
+  const Zmag = cPar([Rc, 0], [0, Xm]);
+  const ZcoreBranch = state.noLoad ? Zmag : cPar(Zmag, [a*a*(Rs2 + state.rl), 0]);
+  const Zpri = cAdd([Rp, Xleak], ZcoreBranch);
+  const Ztot = cAdd([state.rs, 0], Zpri);
+
+  if (!state.powerOn) {
+    return { coreMaterial, sheets, d_mm, geff_mm, Lm, Bmax: 0, Hmax: 0, gapEnergyDensity: 0, vtot: 0, vr: 0, v1: 0, v2: 0, i1: 0, pin: 0, pout: 0, pCopper: 0, pCore: 0, ploss: 0, eloss: 0, eff: 0, phase: 0, cosphi: 0 };
+  }
+
+  const Vsrc = [state.vin, 0];
+  const I1c = cDiv(Vsrc, Ztot);
+  const VRc = cMul(I1c, [state.rs, 0]);
+  const V1c = cMul(I1c, Zpri);
+  const Emc = cMul(I1c, ZcoreBranch);
+  const V2c = state.noLoad ? [Emc[0]/a, Emc[1]/a] : cMul([Emc[0]/a, Emc[1]/a], [state.rl/(state.rl + Rs2), 0]);
+
+  const j = (state.noise && useJitter) ? state.jitter : { vtot: 1, vr: 1, v1: 1, v2: 1 };
+  const vtot = cAbs(Vsrc)*j.vtot, vr = cAbs(VRc)*j.vr, v1 = cAbs(V1c)*j.v1, v2 = cAbs(V2c)*j.v2;
+  const i1 = vr / state.rs;
+  const i2 = state.noLoad ? 0 : cAbs(V2c) / state.rl;
+  const pout = i2 * i2 * state.rl;
+  const pCopper = cAbs(I1c) ** 2 * Rp + i2 * i2 * Rs2;
+  const pCore = cAbs(Emc) ** 2 / Rc;
+  const ploss = pCopper + pCore;
+  const pin = (state.vin ** 2 - cAbs(VRc) ** 2 - cAbs(V1c) ** 2) / (2 * state.rs);
+  const eloss = ploss * state.duration;
+  const eff = pin > 1e-6 ? Math.min(99.9, (pout / pin) * 100) : 0;
+  const phase = Math.atan2(Zpri[1], Zpri[0]);
+  const cosphi = Math.cos(phase);
+  const Bmax = Math.min(core.saturation * 1.05, cAbs(Emc) / (4.44 * state.freq * state.n1 * AE));
+  const Hmax = (state.n1 * i1 * Math.SQRT2) / LE;
+  const gapEnergyDensity = sheets > 0 ? (Bmax / fringing) ** 2 / (2 * MU0) : 0;
+
+  return { coreMaterial, sheets, d_mm, geff_mm, Lm, Bmax, Hmax, gapEnergyDensity, vtot, vr, v1, v2, i1, pin, pout, pCopper, pCore, ploss, eloss, eff, phase, cosphi };
+}
+
+// ==========================================
+// 2. PROCEDURAL PBR TEXTURES
+// ==========================================
+function makeFerriteTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3c4149'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6000; i++) {
+    const v = 52 + Math.floor(Math.random() * 24);
+    ctx.fillStyle = `rgb(${v},${v+3},${v+7})`;
+    ctx.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeCopperWireTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  for (let x = 0; x < 256; x += 8) {
+    const g = ctx.createLinearGradient(x, 0, x + 8, 0);
+    g.addColorStop(0, '#6e3210');
+    g.addColorStop(0.35, '#d97736');
+    g.addColorStop(0.55, '#f4b078');
+    g.addColorStop(1, '#5c280b');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, 8, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function makeMatTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d3dbd6'; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(28,25,23,0.08)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 512; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(28,25,23,0.18)'; ctx.lineWidth = 1.5;
+  for (let i = 0; i <= 512; i += 128) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  return tex;
+}
+
+// ==========================================
+// 3. THREE.JS STUDIO & PBR ENVIRONMENT
+// ==========================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8ddd9);
+scene.fog = new THREE.Fog(0xd8ddd9, 16, 40);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(4.8, 3.8, 5.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.getElementById('viewport').appendChild(renderer.domElement);
+
+// Real PBR Image-Based Lighting (RoomEnvironment)
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0, 1.35, 0);
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+controls.minDistance = 1.8;
+controls.maxDistance = 24;
+
+const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+keyLight.position.set(6, 10, 6);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.bias = -0.0004;
+scene.add(keyLight);
+
+// ESD Lab Workbench Floor
+const matFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(36, 36),
+  new THREE.MeshStandardMaterial({ map: makeMatTexture(), roughness: 0.82, metalness: 0.02 })
+);
+matFloor.rotation.x = -Math.PI / 2;
+matFloor.receiveShadow = true;
+scene.add(matFloor);
+
+// ==========================================
+// 4. 3D EE33 TRANSFORMER + BENCHTOP PROPS
+// ==========================================
+const trafoGroup = new THREE.Group();
+trafoGroup.position.set(0, 1.48, 0);
+scene.add(trafoGroup);
+
+const ferriteTex = makeFerriteTexture();
+const laminationCanvas = document.createElement('canvas');
+laminationCanvas.width = 8; laminationCanvas.height = 128;
+const laminationInk = laminationCanvas.getContext('2d');
+laminationInk.fillStyle = '#d1c7b6'; laminationInk.fillRect(0, 0, 8, 128);
+laminationInk.fillStyle = '#817a71';
+for (let y = 0; y < 128; y += 8) laminationInk.fillRect(0, y, 8, 2);
+const laminationTex = new THREE.CanvasTexture(laminationCanvas);
+laminationTex.colorSpace = THREE.SRGBColorSpace;
+laminationTex.wrapS = laminationTex.wrapT = THREE.RepeatWrapping;
+const coreFinishes = {
+  ferrite: new THREE.MeshStandardMaterial({ map: ferriteTex, bumpMap: ferriteTex, bumpScale: 0.015, color: 0x525864, roughness: 0.45, metalness: 0.35 }),
+  iron: new THREE.MeshStandardMaterial({ map: laminationTex, bumpMap: laminationTex, bumpScale: 0.011, color: 0xbcb5aa, roughness: 0.43, metalness: 0.60 })
+};
+function createECore() {
+  const s = new THREE.Shape();
+  s.moveTo(-1.45, -1.30); s.lineTo(0, -1.30); s.lineTo(0, -0.88);
+  s.lineTo(-1.02, -0.88); s.lineTo(-1.02, -0.36); s.lineTo(0, -0.36);
+  s.lineTo(0, 0.36); s.lineTo(-1.02, 0.36); s.lineTo(-1.02, 0.88);
+  s.lineTo(0, 0.88); s.lineTo(0, 1.30); s.lineTo(-1.45, 1.30);
+  s.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 1.0, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3
+  });
+  geo.translate(0, 0, -0.5);
+
+  const mesh = new THREE.Mesh(geo, coreFinishes[state.coreMaterial]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+const leftE = createECore();
+const rightE = createECore();
+rightE.rotation.y = Math.PI;
+trafoGroup.add(leftE, rightE);
+
+const coreSpotlightMaterial = new THREE.LineBasicMaterial({ color: 0x36f2d0, toneMapped: false });
+const coreSpotlights = [leftE, rightE].map(core => {
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(core.geometry, 25), coreSpotlightMaterial);
+  edges.visible = false;
+  edges.scale.setScalar(1.006);
+  edges.raycast = () => {};
+  core.add(edges);
+  return edges;
+});
+
+// 3D Bobbin + Ribbed Copper Winding + Kapton Tape + Tin Pins
+const bobbin = new THREE.Group();
+const bakeliteMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.1 });
+const pinMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.15, metalness: 0.95 });
+
+[-0.86, 0.86].forEach(x => {
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.66, 1.56), bakeliteMat);
+  fl.position.x = x; fl.castShadow = true; bobbin.add(fl);
+});
+
+const pinBase = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.18, 1.66), bakeliteMat);
+pinBase.position.set(0, -1.36, 0); pinBase.castShadow = true; bobbin.add(pinBase);
+
+const pinGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.34, 10);
+for (let i = -2; i <= 2; i++) {
+  [-0.68, 0.68].forEach(z => {
+    const pin = new THREE.Mesh(pinGeo, pinMat);
+    pin.position.set(i * 0.36, -1.55, z); bobbin.add(pin);
+  });
+}
+
+// Realistic Copper Winding Block with procedural wire-strand texture
+const wireTex = makeCopperWireTexture();
+const windingMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(1.62, 1.46, 1.38),
+  new THREE.MeshStandardMaterial({
+    map: wireTex, bumpMap: wireTex, bumpScale: 0.03,
+    roughness: 0.25, metalness: 0.88
+  })
+);
+windingMesh.castShadow = true;
+bobbin.add(windingMesh);
+
+// Translucent Amber Kapton Tape Wrap
+const kapton = new THREE.Mesh(
+  new THREE.BoxGeometry(1.12, 1.50, 1.42),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xd97706, roughness: 0.15, metalness: 0.05,
+    transmission: 0.35, transparent: true, opacity: 0.86
+  })
+);
+bobbin.add(kapton);
+trafoGroup.add(bobbin);
+
+// 3D Stack of White HVS Paper Sheets
+const paperGroup = new THREE.Group();
+trafoGroup.add(paperGroup);
+const paperMat = new THREE.MeshStandardMaterial({ color: 0xfefefe, roughness: 0.92, metalness: 0.0 });
+const sheetMeshes = [];
+for (let i = 0; i < 10; i++) {
+  const sm = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.68, 1.12), paperMat);
+  sm.visible = false; sm.castShadow = true;
+  paperGroup.add(sm);
+  sheetMeshes.push(sm);
+}
+
+const bench = new THREE.Group();
+scene.add(bench);
+const vec = (x, y, z) => new THREE.Vector3(x, y, z);
+const finish = (color, roughness = 0.56, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const steel = finish(0x374151, 0.44, 0.65);
+const graphite = finish(0x202429);
+const rubber = finish(0x17191c, 0.86);
+const ceramic = finish(0xf1ebe0, 0.77);
+const redJack = finish(0xb91c1c);
+const redJumper = finish(0xaf3128);
+const tealJumper = finish(0x0d766e);
+const probeRed = finish(0xef462c, 0.44);
+const probeBlack = finish(0x263445, 0.44);
+
+function benchMesh(parent, geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function box(parent, material, x, y, z, w, h, d) {
+  return benchMesh(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+}
+
+function cylinder(parent, material, x, y, z, radius, height) {
+  return benchMesh(parent, new THREE.CylinderGeometry(radius, radius, height, 16), material, x, y, z);
+}
+
+function graphic(parent, width, height, x, y, z) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = Math.round(canvas.width * height / width);
+  const ctx = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, transparent: true })
+  );
+  plane.position.set(x, y, z);
+  parent.add(plane);
+  function draw(paint) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    paint(ctx, canvas.width, canvas.height);
+    texture.needsUpdate = true;
+  }
+  return { plane, draw };
+}
+
+function panelText(ctx, value, x, y, size, color = '#e7e5e4') {
+  ctx.font = `bold ${size}px monospace`;
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function matTag(x, z, width, title, id, color) {
+  const tag = graphic(bench, width, 0.43, x, 0.006, z);
+  tag.plane.rotation.x = -Math.PI / 2;
+  tag.draw((ctx, w, h) => {
+    ctx.fillStyle = '#e2e8e4'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#536460'; ctx.lineWidth = 5; ctx.strokeRect(3, 3, w - 6, h - 6);
+    ctx.fillStyle = color; ctx.fillRect(4, 4, 12, h - 8);
+    panelText(ctx, id, 34, h * 0.34, 24, '#455650');
+    panelText(ctx, title, 34, h * 0.78, 53, '#162421');
+  });
+  return tag.plane;
+}
+
+function jack(parent, x, y, z, cap) {
+  cylinder(parent, cap, x, y, z, 0.119, 0.11).rotation.x = Math.PI / 2;
+  cylinder(parent, pinMat, x, y, z + 0.065, 0.073, 0.032).rotation.x = Math.PI / 2;
+  cylinder(parent, rubber, x, y, z + 0.085, 0.043, 0.012).rotation.x = Math.PI / 2;
+  return parent.localToWorld(vec(x, y, z + 0.092));
+}
+
+const source = new THREE.Group();
+source.position.set(-4.52, 0, -0.5);
+bench.add(source);
+box(source, steel, 0, 0.77, -0.06, 2.34, 1.28, 1.47);
+box(source, graphite, 0, 0.77, 0.70, 2.28, 1.24, 0.14);
+for (const x of [-0.85, 0.85]) {
+  for (const z of [-0.53, 0.46]) box(source, rubber, x, 0.075, z, 0.30, 0.15, 0.31);
+}
+for (let i = 0; i < 8; i++) box(source, rubber, -0.77 + i * 0.22, 1.412, -0.22, 0.11, 0.012, 0.48);
+graphic(source, 2.17, 1.15, 0, 0.77, 0.774).draw(ctx => {
+  panelText(ctx, 'AC DRIVE', 17, 32, 27);
+  panelText(ctx, 'OUTPUT', 354, 152, 23);
+  panelText(ctx, '+', 348, 188, 26);
+  panelText(ctx, '−', 445, 188, 26);
+  panelText(ctx, 'AC OUTPUT  •  RMS', 20, 238, 20, '#a8b4af');
+});
+box(source, rubber, -0.36, 0.79, 0.786, 1.35, 0.63, 0.06);
+const sourceLCD = graphic(source, 1.23, 0.51, -0.36, 0.79, 0.819);
+const ledMaterial = new THREE.MeshStandardMaterial({ color: 0x0b271d, emissive: 0x18fcb1 });
+cylinder(source, ledMaterial, 0.85, 1.10, 0.79, 0.065, 0.054).rotation.x = Math.PI / 2;
+const sourceNodes = [jack(source, 0.43, 0.335, 0.83, redJack), jack(source, 0.84, 0.335, 0.83, rubber)];
+
+const meterStand = new THREE.Group();
+meterStand.position.set(4.40, 0, 1.12);
+meterStand.rotation.y = -0.13;
+bench.add(meterStand);
+box(meterStand, rubber, 0, 0.10, -0.30, 1.17, 0.20, 0.72);
+const meter = new THREE.Group();
+meter.position.set(0, 1.02, 0);
+meter.rotation.x = -0.34;
+meterStand.add(meter);
+const holster = finish(0xe4a625, 0.72);
+box(meter, holster, 0, 0, 0, 1.47, 1.98, 0.37);
+box(meter, graphite, 0, 0, 0.192, 1.24, 1.79, 0.10);
+for (const x of [-0.71, 0.71]) {
+  for (const y of [-0.68, -0.45, 0.28, 0.51]) box(meter, rubber, x, y, 0.11, 0.095, 0.065, 0.21);
+}
+graphic(meter, 1.19, 1.73, 0, 0, 0.245).draw(ctx => {
+  panelText(ctx, 'TRUE RMS', 25, 55, 30);
+  panelText(ctx, 'V~', 230, 353, 44, '#fbbf24');
+  panelText(ctx, 'Ω', 363, 456, 34);
+  panelText(ctx, 'OFF', 82, 456, 27, '#a8b4af');
+  panelText(ctx, 'COM', 104, 630, 28);
+  panelText(ctx, 'VΩ', 341, 630, 28);
+});
+box(meter, rubber, 0, 0.46, 0.253, 1.12, 0.5, 0.045);
+const meterLCD = graphic(meter, 1.04, 0.43, 0, 0.46, 0.278);
+cylinder(meter, rubber, 0, -0.21, 0.274, 0.225, 0.068).rotation.x = Math.PI / 2;
+box(meter, holster, 0, -0.112, 0.316, 0.035, 0.14, 0.021);
+const meterNodes = [jack(meter, 0.24, -0.70, 0.275, redJack), jack(meter, -0.24, -0.70, 0.275, rubber)];
+
+function addWire(points, material, radius = 0.033) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  return benchMesh(bench, new THREE.TubeGeometry(curve, 32, radius, 8, false), material, 0, 0, 0);
+}
+
+function resistor(x, z, bandMaterial) {
+  const group = new THREE.Group();
+  bench.add(group);
+  box(group, ceramic, x, 0.22, z, 1.02, 0.36, 0.43);
+  box(group, bandMaterial, x - 0.30, 0.22, z, 0.10, 0.366, 0.436);
+  box(group, bandMaterial, x + 0.30, 0.22, z, 0.10, 0.366, 0.436);
+  const nodes = [-1, 1].map(side => {
+    cylinder(group, pinMat, x + side * 0.62, 0.22, z, 0.028, 0.30).rotation.z = Math.PI / 2;
+    cylinder(group, pinMat, x + side * 0.76, 0.14, z, 0.079, 0.18);
+    return vec(x + side * 0.76, 0.23, z);
+  });
+  return { group, nodes };
+}
+
+function windingTerminals(x, polarity) {
+  box(bench, graphite, x, 0.054, 0.95, 0.62, 0.108, 0.34);
+  return polarity.map((dx, i) => {
+    const tx = x + dx;
+    cylinder(bench, i === 0 ? redJack : rubber, tx, 0.125, 0.95, 0.091, 0.08);
+    cylinder(bench, pinMat, tx, 0.18, 0.95, 0.053, 0.06);
+    const terminal = vec(tx, 0.21, 0.95);
+    const pinX = Math.sign(x) * (i === 0 ? 0.36 : 0.72);
+    addWire([vec(pinX, 0.085, 0.68), vec(tx * 0.65, 0.10, 0.82), terminal], pinMat, 0.022);
+    return terminal;
+  });
+}
+
+const shunt = resistor(-2.82, 1.63, finish(0xb45309));
+const load = resistor(2.68, 1.63, tealJumper);
+const shuntNodes = shunt.nodes, loadNodes = load.nodes;
+const primaryNodes = windingTerminals(-1.27, [0.16, -0.16]);
+const secondaryNodes = windingTerminals(1.27, [-0.16, 0.16]);
+
+addWire([sourceNodes[0], vec(-4.12, 0.19, 0.84), vec(-3.90, 0.09, 1.60), shuntNodes[0]], redJumper);
+addWire([shuntNodes[1], vec(-1.83, 0.09, 1.55), vec(-1.24, 0.09, 1.37), primaryNodes[0]], redJumper);
+addWire([primaryNodes[1], vec(-1.67, 0.10, 0.73), vec(-2.69, 0.075, 0.52), vec(-3.56, 0.12, 0.61), sourceNodes[1]], rubber);
+addWire([secondaryNodes[0], vec(1.12, 0.08, 1.26), vec(1.53, 0.08, 1.62), loadNodes[0]], tealJumper);
+const loadReturn = addWire([loadNodes[1], vec(3.64, 0.08, 1.34), vec(3.42, 0.075, 0.65), vec(2.16, 0.09, 0.50), secondaryNodes[1]], rubber);
+
+const sourceTag = matTag(-4.63, 1.04, 1.70, 'AC SOURCE', '01 / DRIVE', '#b91c1c');
+const shuntTag = matTag(-2.82, 2.15, 1.72, 'Rs (SHUNT)', '02 / PRIMARY', '#b45309');
+const trafoTag = matTag(0, 1.30, 1.82, 'TRAFO EE33', '03 / N1  :  N2', '#374151');
+const loadTag = matTag(2.68, 2.15, 1.70, 'RL (BEBAN)', '04 / SECONDARY', '#0f766e');
+matTag(4.41, 2.31, 1.72, 'DMM (3VM)', '05 / VOLTAGE', '#b45309');
+
+const probeModes = {
+  vtot: { label: 'V_tot', name: 'AC SOURCE', nodes: sourceNodes, targets: [source, sourceTag] },
+  vr: { label: 'V_R', name: 'Rs (SHUNT)', nodes: shuntNodes, targets: [shunt.group, shuntTag] },
+  v1: { label: 'V_1', name: 'TRAFO EE33', nodes: primaryNodes, targets: [leftE, rightE, bobbin, trafoTag] },
+  v2: { label: 'V_2', name: 'RL (BEBAN)', nodes: secondaryNodes, targets: [load.group, loadTag] }
+};
+const probes = [probeRed, probeBlack].map((material, i) => {
+  const grip = new THREE.Group();
+  bench.add(grip);
+  cylinder(grip, material, 0, 0.29, 0, 0.064, 0.29);
+  cylinder(grip, material, 0, 0.17, 0, 0.084, 0.055);
+  benchMesh(grip, new THREE.CylinderGeometry(0.023, 0.006, 0.15, 10), pinMat, 0, 0.075, 0);
+  return { grip, material, jack: meterNodes[i], cable: null };
+});
+
+function positionProbes(nodes) {
+  probes.forEach((probe, i) => {
+    const contact = nodes[i];
+    const angle = vec(i === 0 ? 0.22 : -0.22, 0.49, 1).normalize();
+    probe.grip.position.copy(contact);
+    probe.grip.quaternion.setFromUnitVectors(vec(0, 1, 0), angle);
+    const end = contact.clone().addScaledVector(angle, 0.44);
+    const socket = probe.jack;
+    const lane = 2.77 + i * 0.21;
+    if (probe.cable) {
+      bench.remove(probe.cable);
+      probe.cable.geometry.dispose();
+    }
+    probe.cable = addWire([
+      socket, vec(socket.x, 0.09, socket.z + 0.44), vec(socket.x - 0.39, 0.055, lane),
+      vec((socket.x + end.x) / 2, 0.06, lane + 0.19),
+      vec(end.x + 0.12, 0.10, Math.max(end.z + 0.29, lane - 0.26)), end
+    ], probe.material, 0.026);
+  });
+}
+
+let lastSourceReadout = '', lastMeterReadout = '';
+function updateBench(phys) {
+  const volts = `${phys.vtot.toFixed(3)} V AC`;
+  const sourceStatus = `${state.freq} Hz   ${state.powerOn ? 'ON' : 'OFF'}`;
+  const sourceReadout = volts + sourceStatus;
+  if (sourceReadout !== lastSourceReadout) {
+    lastSourceReadout = sourceReadout;
+    sourceLCD.draw((ctx, w, h) => {
+      ctx.fillStyle = '#14201d'; ctx.fillRect(0, 0, w, h);
+      panelText(ctx, volts, 18, 96, 67, '#a7f3d0');
+      panelText(ctx, sourceStatus, 20, 170, 45, '#a7f3d0');
+    });
+  }
+  const mode = probeModes[state.probeMode];
+  const meterReadout = `${phys[state.probeMode].toFixed(3)} V~`;
+  if (mode.label + meterReadout !== lastMeterReadout) {
+    lastMeterReadout = mode.label + meterReadout;
+    meterLCD.draw((ctx, w, h) => {
+      ctx.fillStyle = '#c8dac0'; ctx.fillRect(0, 0, w, h);
+      panelText(ctx, mode.label + '   /   RMS', 19, 61, 37, '#203527');
+      panelText(ctx, meterReadout, 18, 160, 91, '#142619');
+    });
+  }
+  ledMaterial.emissiveIntensity = state.powerOn ? 2.1 : 0.04;
+  loadReturn.visible = !state.noLoad;
+}
+positionProbes(probeModes[state.probeMode].nodes);
+let probeMotion = null;
+
+function setProbeMode(key, animated = false) {
+  const mode = probeModes[key];
+  if (!mode || key === state.probeMode) return false;
+  state.probeMode = key;
+  document.getElementById('selProbe').value = key;
+  probeMotion = animated ? { start: performance.now(), from: probes.map(p => p.grip.position.clone()), to: mode.nodes, last: -Infinity } : null;
+  if (!probeMotion) positionProbes(mode.nodes);
+  return true;
+}
+
+function selectProbe(key, animated = false) {
+  if (setProbeMode(key, animated)) updateUI();
+}
+
+function animateProbeMotion(now) {
+  if (!probeMotion || now - probeMotion.last < 32) return;
+  const { start, from, to } = probeMotion;
+  const t = THREE.MathUtils.smoothstep((now - start) / 520, 0, 1);
+  if (t === 1) {
+    positionProbes(to);
+    probeMotion = null;
+  } else {
+    probeMotion.last = now;
+    positionProbes(from.map((node, i) => node.clone().lerp(to[i], t).add(vec(0, 0.65 * Math.sin(Math.PI * t), 0))));
+  }
+}
+
+const probeTargets = Object.entries(probeModes).flatMap(([key, mode]) => mode.targets.map(target => {
+  target.userData.probe = key;
+  return target;
+}));
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const viewCanvas = renderer.domElement;
+const probeTooltip = document.getElementById('probeTooltip');
+let probePress = null;
+
+function probeAt(event) {
+  const rect = viewCanvas.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+  pointer.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(probeTargets, true)[0];
+  for (let object = hit?.object; object; object = object.parent) {
+    if (object.userData.probe) return object.userData.probe;
+  }
+}
+
+function showProbeHint(event) {
+  const mode = probeModes[probeAt(event)];
+  probeTooltip.hidden = !mode;
+  viewCanvas.style.cursor = mode ? 'pointer' : '';
+  if (!mode) return;
+  probeTooltip.textContent = `${mode.name} · Klik untuk ukur ${mode.label}`;
+  probeTooltip.style.left = `${Math.min(event.clientX + 12, innerWidth - probeTooltip.offsetWidth - 6)}px`;
+  probeTooltip.style.top = `${Math.min(event.clientY + 14, innerHeight - probeTooltip.offsetHeight - 6)}px`;
+}
+
+function hideProbeHint() {
+  probeTooltip.hidden = true;
+  viewCanvas.style.cursor = '';
+}
+
+viewCanvas.addEventListener('pointerdown', event => {
+  hideProbeHint();
+  probePress = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+});
+viewCanvas.addEventListener('pointermove', event => {
+  if (probePress && Math.hypot(event.clientX - probePress.x, event.clientY - probePress.y) >= 5) probePress = null;
+  if (event.pointerType === 'mouse' && !event.buttons) showProbeHint(event);
+});
+viewCanvas.addEventListener('pointerup', event => {
+  if (event.pointerId === probePress?.id && Math.hypot(event.clientX - probePress.x, event.clientY - probePress.y) < 5) {
+    selectProbe(probeAt(event));
+  }
+  probePress = null;
+});
+viewCanvas.addEventListener('pointercancel', () => { probePress = null; hideProbeHint(); });
+viewCanvas.addEventListener('pointerleave', hideProbeHint);
+
+// ==========================================
+// 5. 3D MAGNETIC FLUX & FRINGING
+// ==========================================
+const fluxGroup = new THREE.Group();
+fluxGroup.name = 'Medan magnet';
+trafoGroup.add(fluxGroup);
+
+const fieldLineMaterial = new THREE.LineBasicMaterial({ color: 0x0eaa98, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false });
+const fieldArrowMaterial = new THREE.MeshBasicMaterial({ color: 0x27e5ca, toneMapped: false });
+const fieldArrowGeometry = new THREE.ConeGeometry(0.065, 0.17, 10);
+const fieldDirection = new THREE.Vector3(), coneAxis = new THREE.Vector3(0, 1, 0);
+let lastFieldGap = -1, fieldPhase = Math.PI / 2;
+
+function fieldLine(material, count, closed = false) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  const line = closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
+  line.frustumCulled = false;
+  return line;
+}
+
+function setFieldPath(line, curve) {
+  const buffer = line.geometry.attributes.position;
+  const steps = line.isLineLoop ? buffer.count : buffer.count - 1;
+  const point = new THREE.Vector3();
+  for (let i = 0; i < buffer.count; i++) {
+    curve.getPoint(i / steps, point);
+    buffer.setXYZ(i, point.x, point.y, point.z);
+  }
+  buffer.needsUpdate = true;
+}
+
+function buildLoopCurve(ySign, halfGap) {
+  const xOut = 1.24 + halfGap, yOut = 1.09 * ySign, zF = 0.77;
+  return new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-xOut, 0, zF), new THREE.Vector3(-xOut, yOut, zF),
+    new THREE.Vector3(0, yOut, zF), new THREE.Vector3(xOut, yOut, zF),
+    new THREE.Vector3(xOut, 0, zF), new THREE.Vector3(0, 0, zF)
+  ], true, 'catmullrom', 0.15);
+}
+
+const fieldLoops = [1, -1].map(ySign => {
+  const line = fieldLine(fieldLineMaterial, 96, true);
+  const arrows = [0.10, 0.28, 0.43, 0.63, 0.77, 0.94].map(t => {
+    const mesh = new THREE.Mesh(fieldArrowGeometry, fieldArrowMaterial);
+    fluxGroup.add(mesh);
+    return { mesh, t, tangent: new THREE.Vector3() };
+  });
+  fluxGroup.add(line);
+  return { ySign, line, arrows };
+});
+
+const fringingGroup = new THREE.Group();
+fluxGroup.add(fringingGroup);
+const fringingMat = new THREE.LineBasicMaterial({ color: 0xe38225, transparent: true, depthWrite: false, toneMapped: false });
+const fringingLines = [];
+[-1.09, 0, 1.09].forEach(yC => {
+  [-1, 1].forEach(zD => {
+    const line = fieldLine(fringingMat, 17);
+    fringingGroup.add(line);
+    fringingLines.push({ line, yC, zD });
+  });
+});
+
+const gapGlowMaterial = new THREE.MeshBasicMaterial({
+  color: 0xff861b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+const gapGlowGeometry = new THREE.BoxGeometry(1, 1, 1);
+const gapGlows = [-1.09, 0, 1.09].map(y => {
+  const mesh = new THREE.Mesh(gapGlowGeometry, gapGlowMaterial);
+  mesh.name = 'Energi celah';
+  mesh.position.y = y;
+  fluxGroup.add(mesh);
+  return mesh;
+});
+
+function updateMagneticField(halfGap, elapsed) {
+  fluxGroup.visible = state.showFlux && state.powerOn;
+  if (!fluxGroup.visible) return;
+  fieldPhase = (fieldPhase + 2 * Math.PI * elapsed * state.freq / (50 * 4)) % (2 * Math.PI);
+  const signedAmplitude = Math.sin(fieldPhase);
+  const amplitude = Math.abs(signedAmplitude);
+  if (Math.abs(lastFieldGap - halfGap) > 0.0001) {
+    lastFieldGap = halfGap;
+    fieldLoops.forEach(({ line, ySign, arrows }) => {
+      const curve = buildLoopCurve(ySign, halfGap);
+      setFieldPath(line, curve);
+      arrows.forEach(({ mesh, t, tangent }) => {
+        curve.getPoint(t, mesh.position);
+        curve.getTangent(t, tangent);
+      });
+    });
+    fringingLines.forEach(({ line, yC, zD }) => {
+      const bulge = Math.min(0.44, 0.16 + halfGap);
+      setFieldPath(line, new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-halfGap - 0.05, yC, zD * 0.45),
+        new THREE.Vector3(0, yC, zD * (0.53 + bulge)),
+        new THREE.Vector3(halfGap + 0.05, yC, zD * 0.45)
+      ));
+    });
+  }
+  fieldLineMaterial.opacity = 0.45 + 0.48 * amplitude;
+  fieldLoops.forEach(({ arrows }) => arrows.forEach(({ mesh, tangent }) => {
+    mesh.scale.setScalar(amplitude);
+    mesh.quaternion.setFromUnitVectors(coneAxis, fieldDirection.copy(tangent).multiplyScalar(Math.sign(signedAmplitude) || 1));
+  }));
+  fringingGroup.visible = state.sheets > 0;
+  fringingMat.opacity = 0.35 + 0.55 * amplitude;
+  gapGlowMaterial.opacity = 0.62 * (1 - Math.exp(-livePhysics.gapEnergyDensity * amplitude ** 2 / 6000));
+  gapGlows.forEach((mesh, i) => {
+    mesh.visible = state.sheets > 0 && !state.explode;
+    mesh.scale.set(2 * halfGap + 0.10, i === 1 ? 0.74 : 0.46, 1.22);
+  });
+}
+
+// ==========================================
+// 6. 2D PLOTS & UI WIRING
+// ==========================================
+const bhCanvas = document.getElementById('bhCanvas');
+const bhInk = bhCanvas.getContext('2d');
+let baselinePhysics, lastSignalFrame = -Infinity;
+
+function drawBH(phys, now) {
+  const ctx = bhInk, W = bhCanvas.width, H = bhCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 24, cx = W/2, cy = H/2, rx = (W-2*pad)/2, ry = (H-2*pad)/2;
+  ctx.strokeStyle = '#e7e5e4';
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath(); ctx.moveTo(cx + i*rx/3, pad); ctx.lineTo(cx + i*rx/3, H - pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, cy + i*ry/3); ctx.lineTo(W - pad, cy + i*ry/3); ctx.stroke();
+  }
+  ctx.strokeStyle = '#78716c';
+  ctx.beginPath(); ctx.moveTo(pad, cy); ctx.lineTo(W - pad, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, pad); ctx.lineTo(cx, H - pad); ctx.stroke();
+
+  ctx.fillStyle = '#57534e'; ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('B (T)', cx + 4, pad + 8); ctx.fillText('H (A/m)', W - pad - 42, cy - 4);
+  const Hscale = Math.max(250, phys.Hmax*1.25, baselinePhysics.Hmax*1.25);
+  const Bscale = Math.max(0.35, phys.Bmax * 1.25, baselinePhysics.Bmax * 1.25);
+  const loopPoint = p => {
+    const shear = 1 + p.geff_mm * 3.2;
+    const Hc = coreMaterials[p.coreMaterial].coercivity / Math.pow(shear, 0.25);
+    const Hm = Math.max(40, p.Hmax);
+    const lag = Math.atan2(Hc, Hm * 0.55);
+    const sf = 1.6 / Math.sqrt(shear);
+    const bScale = p.Bmax * ry / (Bscale * Math.tanh(sf));
+    return phase => [
+      cx + (Hm / Hscale) * rx * Math.cos(phase),
+      cy - bScale * Math.tanh(Math.cos(phase - lag) * sf)
+    ];
+  };
+  const plot = (point, color, fill, dashed) => {
+    ctx.save(); ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const [px, py] = point(i / 140 * Math.PI * 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.strokeStyle = color; ctx.lineWidth = dashed ? 1.3 : 2.1;
+    if (dashed) ctx.setLineDash([4, 4]);
+    ctx.stroke(); ctx.restore();
+  };
+  let x = cx, y = cy;
+  if (state.powerOn) {
+    const active = loopPoint(phys);
+    if (state.sheets > 0) plot(loopPoint(baselinePhysics), '#a8a29e', null, true);
+    plot(active, '#0f766e', 'rgba(15, 118, 110, 0.12)', false);
+    const phase = (now % 3600) / 3600 * Math.PI * 2;
+    ctx.save();
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 16; i++) {
+      ctx.strokeStyle = `rgba(202, 109, 14, ${0.08 + i * 0.045})`;
+      ctx.beginPath();
+      ctx.moveTo(...active(phase - (16 - i) * 0.058));
+      ctx.lineTo(...active(phase - (15 - i) * 0.058));
+      ctx.stroke();
+    }
+    ctx.restore();
+    [x, y] = active(phase);
+  }
+  ctx.save();
+  ctx.fillStyle = state.powerOn ? '#a94d08' : '#57534e';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = state.powerOn ? '#f59e0b' : 'transparent';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(x, y, 4.75, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+const signalBH = document.getElementById('signalBH');
+const signalScope = document.getElementById('signalScope');
+const signalPhasor = document.getElementById('signalPhasor');
+const signalViews = { bh: signalBH, scope: signalScope, phasor: signalPhasor };
+const scopeCanvas = document.getElementById('scopeCanvas');
+const scopeInk = scopeCanvas.getContext('2d');
+const scopePhase = document.getElementById('scopePhase');
+const scopeFactor = document.getElementById('scopeFactor');
+let livePhysics;
+
+const phasorCanvas = document.getElementById('phasorCanvas');
+const phasorInk = phasorCanvas.getContext('2d');
+const phasorPhase = document.getElementById('phasorPhase');
+const phasorValues = signalPhasor.querySelectorAll('[data-phasor] span');
+
+function drawPhasor({ vr, v1, vtot, phase, cosphi }) {
+  const ctx = phasorInk, W = phasorCanvas.width, H = phasorCanvas.height;
+  const x = 47, y = H - 55;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#e7e5e4';
+  ctx.beginPath();
+  for (let i = 24; i < W; i += 36) { ctx.moveTo(i, 14); ctx.lineTo(i, H - 14); }
+  for (let i = 19; i < H; i += 36) { ctx.moveTo(14, i); ctx.lineTo(W - 14, i); }
+  ctx.stroke();
+
+  [vr, v1, vtot].forEach((value, i) => { phasorValues[i].textContent = `${value.toFixed(3)} V`; });
+  phasorPhase.textContent = state.powerOn
+    ? `φ ${(phase * 180 / Math.PI).toFixed(1)}° · cos φ ${cosphi.toFixed(3)}`
+    : 'φ — · cos φ —';
+  ctx.font = '21px monospace';
+  ctx.fillStyle = '#57534e';
+  if (!state.powerOn) {
+    ctx.fillText('Sumber AC mati · 0 V', x, H / 2);
+    return;
+  }
+
+  const vx = v1 * Math.cos(phase), vy = v1 * Math.sin(phase);
+  const scale = Math.min((W - 128) / Math.max(vr, vr + vx), (H - 118) / Math.max(Math.abs(vy), 1e-9));
+  const joint = x + vr * scale, endX = joint + vx * scale, endY = y - vy * scale;
+  const arrow = (fromX, fromY, toX, toY, color) => {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    const size = Math.min(14, Math.hypot(toX - fromX, toY - fromY) * 0.45);
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(toX, toY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - size * Math.cos(angle - 0.52), toY - size * Math.sin(angle - 0.52));
+    ctx.lineTo(toX - size * Math.cos(angle + 0.52), toY - size * Math.sin(angle + 0.52));
+    ctx.closePath(); ctx.fill();
+  };
+
+  ctx.strokeStyle = '#78716c';
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(W - 22, y); ctx.stroke();
+  ctx.setLineDash([]);
+  arrow(x, y, endX, endY, '#0f766e');
+  arrow(x, y, joint, y, '#b45309');
+  arrow(joint, y, endX, endY, '#b91c1c');
+  const radius = Math.min(44, Math.max(15, v1 * scale * 0.53));
+  ctx.strokeStyle = '#57534e';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(joint, y, radius, -phase, 0); ctx.stroke();
+  ctx.fillStyle = '#57534e';
+  ctx.fillText('φ', joint + radius + 3, y + 23);
+  ctx.fillStyle = '#0f766e';
+  ctx.fillText('V_total', (x + endX) / 2 - 40, (y + endY) / 2 - 15);
+  ctx.fillStyle = '#b45309';
+  ctx.fillText('V_R', (x + joint) / 2 - 14, y + 28);
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillText('V_1', (joint + endX) / 2 - 6, (y + endY) / 2 - 21);
+}
+
+function drawScope(now) {
+  const ctx = scopeInk, W = scopeCanvas.width, H = scopeCanvas.height;
+  const left = 26, right = W - 26, top = 66, bottom = H - 58;
+  const middle = (top + bottom) / 2;
+  const duration = 2000 / state.freq;
+  ctx.fillStyle = '#14201d'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#344940'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) {
+    const x = left + (right - left) * i / 8;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+  }
+  for (let i = 0; i <= 4; i++) {
+    const y = top + (bottom - top) * i / 4;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+  }
+  ctx.fillStyle = '#bdd2c7'; ctx.font = '22px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) {
+    ctx.fillText((duration * i / 4).toFixed(duration < 10 ? 1 : 0), left + (right - left) * i / 4, H - 27);
+  }
+  ctx.textAlign = 'right'; ctx.fillText('ms', right, H - 3);
+  ctx.textAlign = 'left';
+
+  const traces = [
+    { color: '#90efcd', label: `CH1  v₁  ${livePhysics.v1.toFixed(3)} V`, value: livePhysics.v1, offset: 0 },
+    { color: '#ffbb64', label: `CH2  i₁  ${livePhysics.i1.toFixed(3)} A`, value: livePhysics.i1, offset: -livePhysics.phase }
+  ];
+  traces.forEach((trace, i) => {
+    ctx.fillStyle = trace.color; ctx.fillText(trace.label, left + i * 315, 38);
+    ctx.strokeStyle = trace.color; ctx.lineWidth = 3; ctx.beginPath();
+    for (let sample = 0; sample <= 240; sample++) {
+      const t = sample / 240;
+      const y = trace.value > 0 ? middle - (middle - top) * 0.78 * Math.sin(t * 4 * Math.PI - now / 750 + trace.offset) : middle;
+      const x = left + (right - left) * t;
+      if (sample === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+}
+
+const analysisCharts = [
+  { id: 'chartLoss', title: '01 / Rugi daya (W)', axes: [{ min: 0.05, dec: 2 }], series: [
+    { key: 'ploss', label: 'P_loss', color: '#b91c1c' },
+    { key: 'pCopper', label: 'P_cu', color: '#b45309', dash: [9, 5] },
+    { key: 'pCore', label: 'P_core', color: '#0f766e' }
+  ] },
+  { id: 'chartEnergy', title: '02 / Energi rugi (J)', axes: [{ min: 1, dec: 1 }], series: [
+    { key: 'eloss', label: 'E_loss', color: '#b45309' }
+  ] },
+  { id: 'chartEff', title: '03 / Efisiensi (%) & arus (A)', axes: [{ min: 1, dec: 1 }, { min: 0.1, dec: 2 }], series: [
+    { key: 'eff', label: 'Efisiensi (%)', color: '#0f766e' },
+    { key: 'i1', label: 'I_1 (A)', color: '#1c1917', axis: 1 }
+  ] }
+];
+
+function drawLineChart({ id, axes, series }, sorted) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const padL = 77, padR = 70, padT = 49, padB = 51;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  ctx.strokeStyle = '#e7e5e4';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (i * ph) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+  }
+  if (!sorted.length) {
+    ctx.fillStyle = '#78716c'; ctx.font = '22px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Catat data atau klik "Auto 5 Variasi"', W / 2, H / 2); ctx.textAlign = 'left';
+    return;
+  }
+
+  const xMax = Math.max(0.5, ...sorted.map(r => r.geff_mm)) * 1.1;
+  ctx.fillStyle = '#57534e'; ctx.font = '20px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) ctx.fillText(((xMax*i)/4).toFixed(1), padL + (i/4)*pw, H - 26);
+  ctx.fillText('g_eff (mm)', padL + pw/2, H - 5);
+
+  const maxima = axes.map((axis, idx) => {
+    const axisSeries = series.filter(s => (s.axis ?? 0) === idx);
+    const yMax = Math.max(axis.min, ...axisSeries.flatMap(s => sorted.map(r => r[s.key]))) * 1.12;
+    ctx.fillStyle = axes.length > 1 ? axisSeries[0].color : '#57534e';
+    ctx.textAlign = idx === 0 ? 'right' : 'left';
+    for (let i = 0; i <= 4; i++) ctx.fillText((yMax*(4-i)/4).toFixed(axis.dec), idx===0 ? padL-9 : W-padR+9, padT + (i*ph)/4 + 6);
+    return yMax;
+  });
+  series.forEach((s, idx) => {
+    const yMax = maxima[s.axis ?? 0];
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = 3;
+    ctx.setLineDash(s.dash ?? []); ctx.beginPath();
+    sorted.forEach((r, i) => {
+      const px = padL + (r.geff_mm/xMax)*pw, py = padT + ph - (r[s.key]/yMax)*ph;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    sorted.forEach(r => {
+      ctx.beginPath(); ctx.arc(padL + (r.geff_mm/xMax)*pw, padT + ph - (r[s.key]/yMax)*ph, 4.5, 0, Math.PI*2); ctx.fill();
+    });
+    ctx.textAlign = 'left'; ctx.font = 'bold 20px monospace';
+    const legendX = padL + idx * (series.length === 3 ? 167 : 250);
+    ctx.setLineDash(s.dash ?? []); ctx.beginPath();
+    ctx.moveTo(legendX, 24); ctx.lineTo(legendX + 29, 24); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText(s.label, legendX + 38, 31);
+  });
+}
+
+let currentVisualGap = 0.11, camLerpTarget = null, camLookTarget = null;
+
+const flowSegments = document.querySelectorAll('.flow-track [data-flow]');
+const flowValues = document.querySelectorAll('.flow-key [data-flow]');
+const flowTotal = document.getElementById('flowTotal');
+const fieldLegend = document.getElementById('fieldLegend');
+const thermalLegend = document.getElementById('thermalLegend');
+const copperHeatCapacity = 12, coreHeatCapacity = 32;
+
+function updatePowerFlow(phys) {
+  flowTotal.textContent = `P_in ${phys.pin.toFixed(3)} W`;
+  flowSegments.forEach((segment, i) => {
+    const watts = phys[segment.dataset.flow];
+    const share = phys.pin > 0 ? 100 * watts / phys.pin : 0;
+    segment.style.width = `${share}%`;
+    flowValues[i].querySelector('span').textContent = `${watts.toFixed(3)} W · ${share.toFixed(1)}%`;
+  });
+}
+
+function updateFieldLegends(phys) {
+  fieldLegend.hidden = !state.showFlux;
+  const energy = phys.gapEnergyDensity.toLocaleString('id', { maximumFractionDigits: 1 });
+  fieldLegend.textContent = !state.powerOn ? 'Medan nonaktif · sumber AC mati'
+    : state.sheets === 0 ? 'Panah B · AC diperlambat · inti rapat'
+    : `Panah B · AC diperlambat | uₘ puncak = ${energy} J/m³ (B²/2μ₀)`;
+
+  thermalLegend.hidden = !state.thermalMode;
+  const heated = state.thermalMode && state.powerOn;
+  const copperDelta = heated ? phys.pCopper * state.duration / copperHeatCapacity : 0;
+  const coreDelta = heated ? phys.pCore * state.duration / coreHeatCapacity : 0;
+  thermalLegend.title = `ΔT = P × t / C; kapasitas panas asumsi: tembaga ${copperHeatCapacity} J/K, inti ${coreHeatCapacity} J/K. Pendinginan diabaikan.`;
+  windingMesh.material.emissive.setHex(heated ? 0xff3f0a : 0x000000);
+  windingMesh.material.emissiveIntensity = 0.85 * (1 - Math.exp(-copperDelta / 3));
+  for (const finish of Object.values(coreFinishes)) {
+    finish.emissive.setHex(heated ? 0xd53610 : 0x000000);
+    finish.emissiveIntensity = 0.85 * (1 - Math.exp(-coreDelta / 0.7));
+  }
+  thermalLegend.textContent = heated
+    ? `ΔT tembaga +${copperDelta.toFixed(1)} °C · inti +${coreDelta.toFixed(1)} °C · estimasi adiabatik`
+    : 'ΔT 0 °C · sumber AC mati';
+}
+
+function updateUI() {
+  const phys = computePhysics();
+  livePhysics = phys;
+  baselinePhysics = computePhysics(0, false);
+  updateBench(phys);
+  updatePowerFlow(phys);
+  updateFieldLegends(phys);
+  document.getElementById('lblSheets').textContent = state.sheets;
+  document.getElementById('lblGap').textContent = phys.geff_mm.toFixed(2);
+  document.getElementById('lblVin').textContent = state.vin.toFixed(1);
+  document.getElementById('lblLm').textContent = `Lm=${(phys.Lm*1000).toFixed(1)}mH`;
+
+  document.getElementById('lcdVtot').textContent = `${phys.vtot.toFixed(3)} V`;
+  document.getElementById('lcdVr').textContent = `${phys.vr.toFixed(3)} V`;
+  document.getElementById('lcdV1').textContent = `${phys.v1.toFixed(3)} V`;
+  document.getElementById('lcdV2').textContent = `${phys.v2.toFixed(3)} V`;
+
+  document.getElementById('metI1').textContent = `${phys.i1.toFixed(3)} A`;
+  document.getElementById('metPin').textContent = `${phys.pin.toFixed(3)} W`;
+  document.getElementById('metPout').textContent = `${phys.pout.toFixed(3)} W`;
+  document.getElementById('metPloss').textContent = `${phys.ploss.toFixed(3)} W`;
+  document.getElementById('metEloss').textContent = `${phys.eloss.toFixed(1)} J`;
+  document.getElementById('metEff').textContent = `${phys.eff.toFixed(1)} %`;
+
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.sheets) === state.sheets));
+  if (!signalBH.hidden) {
+    drawBH(phys, performance.now());
+  } else if (!signalScope.hidden) {
+    scopePhase.textContent = state.powerOn ? `φ ${(phys.phase * 180 / Math.PI).toFixed(1)}°` : 'φ —';
+    scopeFactor.textContent = state.powerOn ? `cos φ ${phys.cosphi.toFixed(3)}` : 'cos φ —';
+    drawScope(performance.now());
+  } else {
+    drawPhasor(computePhysics(null, false));
+  }
+}
+
+function renderTrend(sorted) {
+  const summary = document.getElementById('trendSummary');
+  if (sorted.length < 2) {
+    summary.textContent = 'Catat minimal 2 data untuk melihat tren.';
+    return;
+  }
+  const first = sorted[0], last = sorted.at(-1);
+  const range = (key, digits, unit) => {
+    const values = sorted.map(r => r[key]);
+    return `${Math.min(...values).toFixed(digits)}–${Math.max(...values).toFixed(digits)} ${unit}`;
+  };
+  const delta = last.eff - first.eff;
+  const change = Math.abs(delta) < 0.005
+    ? 'tetap' : `${delta > 0 ? 'naik' : 'turun'} ${Math.abs(delta).toFixed(2)} poin persen`;
+  const trend = first.geff_mm === last.geff_mm
+    ? 'Belum ada variasi celah untuk membandingkan efisiensi.'
+    : `Efisiensi ${change} dari celah ${first.geff_mm.toFixed(2)} ke ${last.geff_mm.toFixed(2)} mm (${first.eff.toFixed(2)}% → ${last.eff.toFixed(2)}%).`;
+  const mixed = sorted.some(record => record.coreMaterial !== first.coreMaterial);
+  summary.innerHTML = `<dl>
+    <dt>P_loss</dt><dd>${range('ploss', 3, 'W')}</dd>
+    <dt>E_loss</dt><dd>${range('eloss', 1, 'J')}</dd>
+    <dt>I_1</dt><dd>${range('i1', 3, 'A')}</dd>
+  </dl><p>${trend}</p>${mixed ? '<p>Data mencakup lebih dari satu material inti.</p>' : ''}`;
+}
+
+function renderTableAndCharts() {
+  document.getElementById('tabCount').textContent = state.records.length;
+  const tbody = document.getElementById('dataTableBody');
+  tbody.innerHTML = state.records.length === 0
+    ? '<tr><td colspan="8" style="text-align:center;color:var(--ink-soft);padding:16px;">Klik "+ Catat" atau "Auto 5 Variasi"</td></tr>'
+    : state.records.map(r => `<tr>
+        <td>${r.sheets}</td><td>${r.geff_mm.toFixed(2)}</td><td>${r.vr.toFixed(2)}</td>
+        <td>${r.v1.toFixed(2)}</td><td>${r.v2.toFixed(2)}</td>
+        <td style="color:#b91c1c;font-weight:700">${r.ploss.toFixed(3)}</td>
+        <td style="color:#b45309">${r.eloss.toFixed(1)}</td>
+        <td style="color:#0f766e;font-weight:700">${r.eff.toFixed(1)}%</td>
+      </tr>`).join('');
+
+  const sorted = [...state.records].sort((a, b) => a.geff_mm - b.geff_mm);
+  analysisCharts.forEach(chart => drawLineChart(chart, sorted));
+  renderTrend(sorted);
+  document.getElementById('btnExportPng').disabled = sorted.length === 0;
+}
+
+// Minimize / Restore
+const dockLeft = document.getElementById('dockLeft'), dockRight = document.getElementById('dockRight');
+const paneLive = document.getElementById('paneLive');
+const btnRL = document.getElementById('btnRestoreLeft'), btnRR = document.getElementById('btnRestoreRight');
+function setDockMinimized(dock, restore, minimized) {
+  dock.classList.toggle('minimized', minimized);
+  restore.classList.toggle('show', minimized);
+}
+document.getElementById('btnMinLeft').addEventListener('click', () => setDockMinimized(dockLeft, btnRL, true));
+btnRL.addEventListener('click', () => setDockMinimized(dockLeft, btnRL, false));
+document.getElementById('btnMinRight').addEventListener('click', () => setDockMinimized(dockRight, btnRR, true));
+btnRR.addEventListener('click', () => setDockMinimized(dockRight, btnRR, false));
+
+const tabButtons = document.querySelectorAll('.tab-btn[data-tab]');
+const tabPanes = document.querySelectorAll('.tab-pane');
+function setInstrumentTab(tab) {
+  tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  tabPanes.forEach(pane => pane.classList.toggle('active', pane.id === tab));
+}
+tabButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    setInstrumentTab(btn.dataset.tab);
+    renderTableAndCharts();
+  });
+});
+
+const signalButtons = document.querySelectorAll('[data-signal]');
+function setSignalView(mode) {
+  Object.entries(signalViews).forEach(([key, panel]) => { panel.hidden = key !== mode; });
+  signalButtons.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.signal === mode));
+}
+signalButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    setSignalView(btn.dataset.signal);
+    updateUI();
+  });
+});
+
+const coreButtons = document.querySelectorAll('[data-core]');
+function setCoreMaterial(material) {
+  state.coreMaterial = material;
+  leftE.material = rightE.material = coreFinishes[material];
+  coreButtons.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.core === material));
+}
+coreButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    setCoreMaterial(btn.dataset.core);
+    updateUI();
+  });
+});
+
+const camPresets = {
+  bench: { pos: new THREE.Vector3(0.92, 10.2, 17.2), look: new THREE.Vector3(0.49, 0.55, 0.91) },
+  iso:   { pos: new THREE.Vector3(4.8, 3.8, 5.8), look: new THREE.Vector3(0, 1.35, 0) },
+  gap:   { pos: new THREE.Vector3(0.50, 5.25, 4.55), look: new THREE.Vector3(0, 2.21, 0) },
+  front: { pos: new THREE.Vector3(0, 1.60, 6.4), look: new THREE.Vector3(0, 1.4, 0) },
+  top:   { pos: new THREE.Vector3(0, 7.0, 0.01), look: new THREE.Vector3(0, 1.2, 0) }
+};
+
+const sliderZoom = document.getElementById('sliderZoom');
+const zoomOffset = new THREE.Vector3();
+let zoomTargetDistance = null;
+
+function cancelCameraMove() {
+  camLerpTarget = null;
+  camLookTarget = null;
+  zoomTargetDistance = null;
+}
+
+function syncZoomSlider() {
+  const zoom = Math.round(100 * (controls.maxDistance - controls.getDistance()) /
+    (controls.maxDistance - controls.minDistance));
+  if (sliderZoom.valueAsNumber !== zoom) sliderZoom.valueAsNumber = zoom;
+}
+
+function setCameraZoom(zoom) {
+  cancelCameraMove();
+  sliderZoom.valueAsNumber = THREE.MathUtils.clamp(zoom, 0, 100);
+  zoomTargetDistance = THREE.MathUtils.lerp(controls.maxDistance, controls.minDistance, sliderZoom.valueAsNumber / 100);
+}
+
+sliderZoom.addEventListener('input', () => setCameraZoom(sliderZoom.valueAsNumber));
+document.getElementById('btnZoomOut').addEventListener('click', () => setCameraZoom(sliderZoom.valueAsNumber - 5));
+document.getElementById('btnZoomIn').addEventListener('click', () => setCameraZoom(sliderZoom.valueAsNumber + 5));
+controls.addEventListener('start', cancelCameraMove);
+syncZoomSlider();
+
+const camPresetButtons = document.querySelectorAll('[data-cam]');
+function moveToCameraPreset(preset) {
+  cancelCameraMove();
+  camPresetButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.cam === preset));
+  camLerpTarget = camPresets[preset].pos.clone();
+  camLookTarget = camPresets[preset].look.clone();
+}
+camPresetButtons.forEach(btn => {
+  btn.addEventListener('click', () => moveToCameraPreset(btn.dataset.cam));
+});
+
+const sheetsSlider = document.getElementById('sliderSheets');
+function setSheets(sheets) {
+  state.sheets = sheets;
+  sheetsSlider.value = sheets;
+}
+sheetsSlider.addEventListener('input', e => { setSheets(Number(e.target.value)); updateUI(); });
+document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
+  setSheets(Number(b.dataset.sheets)); updateUI();
+}));
+document.getElementById('sliderVin').addEventListener('input', e => { state.vin = Number(e.target.value); updateUI(); });
+document.getElementById('selFreq').addEventListener('change', e => { state.freq = Number(e.target.value); updateUI(); });
+document.getElementById('selProbe').addEventListener('change', e => selectProbe(e.target.value));
+document.getElementById('selTime').addEventListener('change', e => { state.duration = Number(e.target.value); updateUI(); });
+document.getElementById('numN1').addEventListener('input', e => { state.n1 = Math.max(10, Number(e.target.value)||50); updateUI(); });
+document.getElementById('numN2').addEventListener('input', e => { state.n2 = Math.max(10, Number(e.target.value)||50); updateUI(); });
+document.getElementById('numRs').addEventListener('input', e => { state.rs = Math.max(1, Number(e.target.value)||10); updateUI(); });
+document.getElementById('numRl').addEventListener('input', e => { state.rl = Math.max(1, Number(e.target.value)||100); updateUI(); });
+document.getElementById('chkFlux').addEventListener('change', e => { state.showFlux = e.target.checked; updateUI(); });
+document.getElementById('chkThermal').addEventListener('change', e => { state.thermalMode = e.target.checked; updateUI(); });
+document.getElementById('chkExplode').addEventListener('change', e => { state.explode = e.target.checked; });
+document.getElementById('chkNoLoad').addEventListener('change', e => { state.noLoad = e.target.checked; updateUI(); });
+document.getElementById('chkNoise').addEventListener('change', e => { state.noise = e.target.checked; updateUI(); });
+
+const powerButton = document.getElementById('btnPower');
+function setPower(enabled) {
+  state.powerOn = enabled;
+  powerButton.textContent = enabled ? 'AC: ON' : 'AC: OFF';
+  powerButton.className = enabled ? 'power-on' : 'power-off';
+}
+powerButton.addEventListener('click', () => {
+  setPower(!state.powerOn);
+  updateUI();
+});
+document.getElementById('btnRecord').addEventListener('click', () => { if (state.powerOn) { state.records.push(computePhysics()); renderTableAndCharts(); } });
+const sweepSheets = [0, 1, 2, 3, 5];
+function recordSweepPoint(sheets) {
+  state.jitter = { vtot: 1+(Math.random()-0.5)*0.004, vr: 1+(Math.random()-0.5)*0.004, v1: 1+(Math.random()-0.5)*0.004, v2: 1+(Math.random()-0.5)*0.004 };
+  state.records.push(computePhysics(sheets, true));
+}
+function recordGapSweep() {
+  setPower(true);
+  state.records = [];
+  sweepSheets.forEach(recordSweepPoint);
+  setSheets(sweepSheets.at(-1));
+}
+document.getElementById('btnAutoSweep').addEventListener('click', () => {
+  recordGapSweep();
+  updateUI(); renderTableAndCharts();
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  state.records = []; setSheets(2); updateUI(); renderTableAndCharts();
+});
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById('btnExportCsv').addEventListener('click', () => {
+  if (!state.records.length) return;
+  const h = 'Kertas,d_mm,g_eff_mm,V_total_V,V_R_V,V_1_V,V_2_V,I_1_A,P_in_W,P_out_W,P_loss_W,E_loss_J,Efisiensi_persen,cos_phi,P_cu_W,P_core_W,Material_Inti\n';
+  const rows = state.records.map(r => [r.sheets, r.d_mm.toFixed(2), r.geff_mm.toFixed(2), r.vtot.toFixed(3), r.vr.toFixed(3), r.v1.toFixed(3), r.v2.toFixed(3), r.i1.toFixed(3), r.pin.toFixed(3), r.pout.toFixed(3), r.ploss.toFixed(3), r.eloss.toFixed(2), r.eff.toFixed(2), r.cosphi.toFixed(3), r.pCopper.toFixed(6), r.pCore.toFixed(6), r.coreMaterial].join(',')).join('\n');
+  downloadBlob(new Blob([h+rows], { type: 'text/csv' }), 'data_rugi_energi_trafo_ferit_EE33.csv');
+});
+
+document.getElementById('btnExportPng').addEventListener('click', () => {
+  if (!state.records.length) return;
+  const charts = analysisCharts.map(chart => ({ title: chart.title, canvas: document.getElementById(chart.id) }));
+  const sheet = document.createElement('canvas');
+  sheet.width = 736;
+  sheet.height = 120 + charts.reduce((height, { canvas }) => height + canvas.height + 60, 0);
+  const ctx = sheet.getContext('2d');
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, sheet.width, sheet.height);
+  const [title, subtitle] = document.title.split(' — ');
+  panelText(ctx, title, 40, 43, 23, '#1c1917');
+  panelText(ctx, `— ${subtitle}`, 40, 69, 23, '#1c1917');
+  panelText(ctx, `${state.records.length} data · variasi celah efektif g_eff`, 40, 97, 19, '#57534e');
+  let y = 119;
+  charts.forEach(({ title, canvas }) => {
+    panelText(ctx, title, 40, y + 21, 23, '#1c1917');
+    ctx.drawImage(canvas, 40, y + 36);
+    ctx.strokeStyle = '#d6d3d1'; ctx.strokeRect(40, y + 36, canvas.width, canvas.height);
+    y += canvas.height + 60;
+  });
+  sheet.toBlob(blob => { if (blob) downloadBlob(blob, 'grafik_rugi_trafo_EE33.png'); });
+});
+
+const fraction = (numerator, denominator) =>
+  `<span class="math-frac"><span>${numerator}</span><span>${denominator}</span></span>`;
+
+const presentationSlides = [
+  {
+    speaker: 'David', title: 'Judul & Latar Belakang Masalah', camera: 'bench', sheets: 2,
+    highlights: ['.brand h1'],
+    points: [
+      'Rugi energi pada transformator berubah menjadi panas, sehingga memengaruhi efisiensi, kebutuhan pendinginan, dan umur peralatan.',
+      'Pada inti ferit EE33, simulasi ini membandingkan rugi energi ketika celah udara divariasikan dengan kertas HVS. Nilainya bukan hasil pengukuran fisik.'
+    ],
+    equations: [
+      '<span><i>E</i><sub>loss</sub> = <i>P</i><sub>loss</sub> · <i>t</i> &nbsp; (J = W · s)</span>'
+    ]
+  },
+  {
+    speaker: 'David', title: 'Arsitektur Rangkaian Uji', camera: 'bench', sheets: 0, probe: 'vtot',
+    highlights: ['#probeControl', '.lcd-grid'],
+    points: [
+      'AC SOURCE memasok arus ke shunt dan lilitan primer. Lilitan sekunder menyalurkan daya ke beban melalui kopling magnetik.',
+      'Tiga pembacaan RMS di sisi primer menentukan daya masuk. Kertas HVS menjadi spacer nonmagnetik dengan ketebalan nominal 0,1 mm per lembar.'
+    ],
+    equations: [
+      '<span>Primer: AC SOURCE → <i>R</i><sub>s</sub> → <i>N</i>₁</span>',
+      '<span>Sekunder: <i>N</i>₂ → <i>R</i><sub>L</sub></span>',
+      '<span><i>d</i> = jumlah lembar × 0,1 mm; &nbsp; <i>g</i><sub>eff</sub> = 2<i>d</i></span>'
+    ]
+  },
+  {
+    speaker: 'Radot', title: 'Struktur Inti EE33 & Hukum Faraday', camera: 'iso', sheets: 2, explode: true,
+    highlights: ['#explodeControl'], highlightCore: true,
+    points: [
+      'Dua belahan inti berbentuk E mengapit bobbin yang memegang kumparan primer dan sekunder. Ferit menyediakan jalur dengan reluktansi rendah saat inti dirapatkan.',
+      'Arus bolak-balik pada primer menghasilkan fluks yang berubah terhadap waktu. Fluks yang mengait sekunder menginduksi tegangan; tanda minus menyatakan hukum Lenz.'
+    ],
+    equations: [
+      '<span><i>E</i> = −<i>N</i></span>' + fraction('dΦ', 'd<i>t</i>') + '<span>, &nbsp; Φ = <i>A</i><sub>e</sub><i>B</i><sub>m</sub> sin(ω<i>t</i>)</span>',
+      '<span><i>V</i>₁ ≈</span>' + fraction('2π', '√2') + '<span><i>f N</i>₁ <i>B</i><sub>m</sub><i>A</i><sub>e</sub> ≈ 4,44 <i>f N</i>₁ <i>B</i><sub>m</sub><i>A</i><sub>e</sub></span>'
+    ]
+  },
+  {
+    speaker: 'Radot', title: 'Sirkuit Magnetik & Reluktansi Celah Udara', camera: 'iso', sheets: 2,
+    highlights: ['#gapControl'],
+    points: [
+      'Dalam pendekatan sirkuit magnetik, gaya gerak magnet primer mendorong fluks melalui inti dan dua bidang celah yang tersusun seri.',
+      'Karena μᵣ ferit jauh di atas 1, celah yang pendek dapat mendominasi reluktansi total. Reluktansi yang lebih besar menghasilkan induktansi magnetisasi yang lebih kecil.'
+    ],
+    equations: [
+      '<span>Φ ≈</span>' + fraction('<i>N</i>₁<i>I</i><sub>m</sub>', 'ℛ<sub>tot</sub>') + '<span>&nbsp; <small>(<i>I</i><sub>m</sub> ≈ <i>I</i>₁ tanpa beban ideal)</small></span>',
+      '<span>ℛ<sub>tot</sub> ≈</span>' + fraction('ℓ<sub>e</sub>', 'μ₀ μᵣ <i>A</i><sub>e</sub>') + '<span>+</span>' + fraction('2<i>d</i>', 'μ₀ <i>A</i><sub>e</sub>') + '<span><small>(fringing diabaikan)</small></span>',
+      '<span><i>L</i><sub>m</sub> =</span>' + fraction('<i>N</i>₁²', 'ℛ<sub>tot</sub>')
+    ]
+  },
+  {
+    speaker: 'Callista', title: '0 Lembar · Inti Rapat', camera: 'gap', sheets: 0,
+    highlights: ['#gapControl', '#signalBH'],
+    points: [
+      'Tanpa spacer, reluktansi model paling rendah dan induktansi magnetisasi paling tinggi. Ini kondisi acuan untuk perbandingan.',
+      'Kurva B–H efektif paling curam: perubahan H yang lebih kecil menghasilkan perubahan B yang lebih besar. Untuk tegangan dan frekuensi yang sama, kebutuhan arus magnetisasi lebih kecil.'
+    ],
+    equations: [
+      '<span><i>g</i><sub>eff</sub> = 0,00 mm &nbsp; ⇒ &nbsp; ℛ<sub>gap</sub> = 0</span>',
+      '<span><i>L</i><sub>m</sub> =</span>' + fraction('<i>N</i>₁²', 'ℛ<sub>inti</sub>')
+    ]
+  },
+  {
+    speaker: 'Callista', title: '2 Lembar · Kurva B–H Mulai Miring', camera: 'gap', sheets: 2,
+    highlights: ['#gapControl', '#signalBH'],
+    points: [
+      'Dua lembar HVS memberi celah efektif 0,40 mm. Reluktansi bertambah dan induktansi magnetisasi turun dibanding inti rapat.',
+      'Loop aktif lebih landai daripada acuan putus-putus. Kemiringan ini berasal dari celah, bukan perubahan sifat ferit. Fluks juga melebar di tepi celah (fringing).'
+    ],
+    equations: [
+      '<span><i>g</i><sub>eff</sub> = 2 × (2 × 0,1 mm) = 0,40 mm</span>',
+      '<span>ℛ<sub>tot</sub> ↑ &nbsp; ⇒ &nbsp; <i>L</i><sub>m</sub> ↓</span>'
+    ]
+  },
+  {
+    speaker: 'Callista', title: '5 Lembar · Reluktansi Celah Mendominasi', camera: 'gap', sheets: 5,
+    highlights: ['#gapControl', '#currentReadout', '#lblLm', '#bhCanvas'],
+    points: [
+      'Pada celah efektif 1,00 mm, bagian udara mendominasi reluktansi total. Loop B–H efektif lebih landai dan fluks tepi lebih menyebar.',
+      'Induktansi magnetisasi yang rendah meningkatkan arus magnetisasi untuk V₁ dan f yang sama. Pada rangkaian lengkap, V₁ sendiri ikut berubah karena jatuh tegangan pada shunt.'
+    ],
+    equations: [
+      '<span><i>g</i><sub>eff</sub> = 1,00 mm &nbsp; ⇒ &nbsp; ℛ<sub>gap</sub> ≫ ℛ<sub>inti</sub></span>',
+      '<span><i>I</i><sub>m</sub> ≈</span>' + fraction('<i>V</i>₁', '2π<i>f L</i><sub>m</sub>')
+    ]
+  },
+  {
+    speaker: 'Luya', title: 'Penurunan Metode Tiga Voltmeter', camera: 'bench', sheets: 2, probe: 'vtot', demo: 'probes', signal: 'phasor',
+    highlights: ['.lcd-grid', '.power-metric', '#powerFlow', '#signalPhasor'],
+    points: [
+      'Perkalian tegangan dan arus RMS menghasilkan daya semu. Daya aktif bergantung pada faktor daya, karena tegangan primer dan arus tidak sefase.',
+      'Tegangan shunt sefase dengan arus primer. Hukum kosinus untuk fasor sumber, shunt, dan primer memberi daya aktif masuk. Pembacaan sekunder menentukan daya pada beban resistif.'
+    ],
+    equations: [
+      '<span><i>V</i><sub>total</sub>² = <i>V</i><sub>R</sub>² + <i>V</i>₁² + 2<i>V</i><sub>R</sub><i>V</i>₁ cos φ</span>',
+      '<span><i>V</i><sub>R</sub> = <i>I</i>₁<i>R</i><sub>s</sub> &nbsp; ⇒ &nbsp; <i>P</i><sub>in</sub> =</span>' + fraction('<i>V</i><sub>total</sub>² − <i>V</i><sub>R</sub>² − <i>V</i>₁²', '2<i>R</i><sub>s</sub>'),
+      '<span><i>P</i><sub>out</sub> =</span>' + fraction('<i>V</i>₂²', '<i>R</i><sub>L</sub>') + '<span>; &nbsp; <i>P</i><sub>loss</sub> = <i>P</i><sub>in</sub> − <i>P</i><sub>out</sub></span>',
+      '<span><i>E</i><sub>loss</sub> = <i>P</i><sub>loss</sub> · <i>t</i></span>'
+    ]
+  },
+  {
+    speaker: 'Luya', title: 'Gelombang Primer & Beda Fase', camera: 'bench', sheets: 2, signal: 'scope',
+    highlights: ['#signalScope'],
+    points: [
+      'Pada beban masukan yang bersifat induktif, arus primer tertinggal dari tegangan. Selisih waktu antara puncak kedua gelombang menyatakan beda fase φ.',
+      'Untuk tegangan dan arus sinusoidal, cos φ adalah faktor daya. Pada nilai RMS yang sama, makin besar |φ|, makin kecil daya aktif yang masuk.'
+    ],
+    equations: [
+      '<span>φ = 2π<i>f</i> Δ<i>t</i></span>',
+      '<span><i>P</i><sub>in</sub> = <i>V</i>₁ <i>I</i>₁ cos φ</span>'
+    ]
+  },
+  {
+    speaker: 'Widya', title: 'Lima Variasi Celah & Rincian Rugi Daya', camera: 'bench', sheets: 0, tab: 'paneCharts', demo: 'sweep',
+    highlights: ['#chartLoss', '#chartEff'],
+    points: [
+      'Lima sampel (0, 1, 2, 3, dan 5 lembar) dibandingkan dengan sumber, material inti, dan beban yang sama.',
+      'Dalam simulasi ini, celah yang lebih besar menaikkan I₁ dan rugi tembaga secara kuadratik. Tegangan sekunder menurun, sehingga efisiensi merosot.'
+    ],
+    equations: [
+      '<span><i>P</i><sub>loss</sub> = <i>P</i><sub>cu</sub> + <i>P</i><sub>core</sub></span>',
+      '<span><i>P</i><sub>cu</sub> = <i>I</i>₁²<i>R</i>₁ + <i>I</i>₂²<i>R</i>₂</span>',
+      '<span><i>P</i><sub>core</sub> = <i>P</i><sub>h</sub> + <i>P</i><sub>e</sub>; &nbsp; <i>P</i><sub>h</sub> ≈ <i>f V</i><sub>e</sub> ∮ <i>H</i> d<i>B</i></span>',
+      '<span>η =</span>' + fraction('<i>P</i><sub>out</sub>', '<i>P</i><sub>in</sub>') + '<span>× 100%</span>'
+    ]
+  },
+  {
+    speaker: 'Callista & Widya', title: 'Ferit MnZn vs Besi Laminasi SiFe', camera: 'iso', sheets: 1, demo: 'material', compare: true,
+    highlights: ['#coreControl', '#signalBH', '#btnCompareCore'], highlightCore: true,
+    points: [
+      'Pada perbandingan simulasi 50 Hz dan celah yang sama, SiFe memiliki batas saturasi lebih tinggi, loop lebih lebar, dan rugi inti lebih besar daripada ferit MnZn.',
+      'Histeresis mencerminkan energi yang hilang tiap siklus magnetisasi. Laminasi membatasi lintasan arus eddy, tetapi tidak menghilangkan rugi tersebut.'
+    ],
+    equations: [
+      '<span><i>B</i><sub>sat</sub> (MnZn) ≈ 0,4 T; &nbsp; <i>B</i><sub>sat</sub> (SiFe) ≈ 1,4 T</span>',
+      '<span><i>P</i><sub>core</sub> = <i>P</i><sub>h</sub> + <i>P</i><sub>e</sub></span>',
+      '<span><i>P</i><sub>h</sub> ∝ <i>f B</i><sub>m</sub><sup>n</sup>; &nbsp; <i>P</i><sub>e</sub> ∝ <i>f</i>²<i>B</i><sub>m</sub>²</span>'
+    ]
+  },
+  {
+    speaker: 'David', title: 'Kesimpulan Utama & Penutup', camera: 'bench', sheets: 2, tab: 'paneCharts', summary: true,
+    highlights: ['.analysis-box'],
+    points: [
+      'Celah meningkatkan reluktansi, menurunkan induktansi magnetisasi, dan membuat kurva B–H efektif lebih landai.',
+      'Metode tiga voltmeter memberi daya aktif primer; selisihnya dengan daya beban adalah rugi total transformator.',
+      'Pada kondisi simulasi ini, rugi tembaga mendominasi kenaikan rugi total dan efisiensi turun saat celah bertambah.',
+      'David · Radot · Callista · Luya · Widya'
+    ],
+    equations: [
+      '<span><i>g</i><sub>eff</sub> ↑ &nbsp; ⇒ &nbsp; ℛ<sub>tot</sub> ↑ &nbsp; ⇒ &nbsp; <i>L</i><sub>m</sub> ↓</span>',
+      '<span><i>E</i><sub>loss</sub> = (<i>P</i><sub>in</sub> − <i>P</i><sub>out</sub>) · <i>t</i></span>'
+    ]
+  }
+];
+
+const presentation = document.getElementById('presentation');
+const launchPresentation = document.getElementById('btnPresentation');
+const presentationBody = document.getElementById('presentBody');
+const minimizePresentation = document.getElementById('btnPresentMin');
+const compareCore = document.getElementById('btnCompareCore');
+const previousSlide = document.getElementById('btnPresentPrev');
+const nextSlide = document.getElementById('btnPresentNext');
+const dots = document.getElementById('presentDots');
+const instrumentBody = dockRight.querySelector('.tab-body');
+let currentSlide = 0, controlsWereMinimized = false, instrumentWasMinimized = false;
+let slideTimer;
+
+function revealHighlights(container, highlights) {
+  const targets = highlights.filter(el => container.contains(el)).map(el => el.getBoundingClientRect());
+  if (!targets.length) return;
+  const viewport = container.getBoundingClientRect();
+  const top = Math.min(...targets.map(rect => rect.top)) - 8;
+  const bottom = Math.max(...targets.map(rect => rect.bottom)) + 8;
+  if (top < viewport.top || bottom - top > viewport.height) container.scrollTop += top - viewport.top;
+  else if (bottom > viewport.bottom) container.scrollTop += bottom - viewport.bottom;
+}
+
+function setPresentationHighlights(slide) {
+  document.querySelectorAll('.pres-highlight').forEach(el => el.classList.remove('pres-highlight'));
+  coreSpotlights.forEach(outline => { outline.visible = Boolean(slide?.highlightCore); });
+  if (!slide) return;
+
+  const highlights = [...document.querySelectorAll(slide.highlights.join(', '))];
+  if (highlights.some(el => dockLeft.contains(el))) setDockMinimized(dockLeft, btnRL, false);
+  highlights.forEach(el => el.classList.add('pres-highlight'));
+  revealHighlights(dockLeft, highlights);
+  revealHighlights(instrumentBody, highlights);
+}
+
+function stopSlideDemo() {
+  clearTimeout(slideTimer);
+  if (probeMotion) {
+    probeMotion = null;
+    positionProbes(probeModes[state.probeMode].nodes);
+  }
+}
+
+function startSlideDemo(demo) {
+  if (demo === 'probes') {
+    const modes = ['vtot', 'vr', 'v1', 'v2', 'v1'];
+    let i = 0;
+    const nextProbe = () => {
+      i = (i + 1) % modes.length;
+      selectProbe(modes[i], true);
+      slideTimer = setTimeout(nextProbe, 2200);
+    };
+    slideTimer = setTimeout(nextProbe, 2200);
+  } else if (demo === 'sweep') {
+    let i = 0;
+    const nextSample = () => {
+      const sheets = sweepSheets[i++];
+      setSheets(sheets);
+      recordSweepPoint(sheets);
+      updateUI();
+      renderTableAndCharts();
+      if (i < sweepSheets.length) slideTimer = setTimeout(nextSample, 650);
+    };
+    slideTimer = setTimeout(nextSample, 650);
+  } else if (demo === 'material') {
+    slideTimer = setTimeout(() => {
+      setCoreMaterial('iron');
+      updateUI();
+    }, 1800);
+  }
+}
+
+function updatePresentationProjection() {
+  if (presentation.hidden || presentationBody.hidden) {
+    camera.clearViewOffset();
+  } else {
+    camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.13), innerWidth, innerHeight);
+  }
+}
+
+function showSlide(index) {
+  const slide = presentationSlides[index];
+  if (!slide) return;
+  stopSlideDemo();
+  currentSlide = index;
+  document.getElementById('presentCounter').textContent = `SLIDE ${index + 1} / ${presentationSlides.length}`;
+  document.getElementById('presentSpeaker').textContent = `PEMBICARA: ${slide.speaker.toLocaleUpperCase('id')}`;
+  document.getElementById('presentTitle').textContent = slide.title;
+  document.getElementById('presentPoints').replaceChildren(...slide.points.map(point => {
+    const li = document.createElement('li');
+    li.textContent = point;
+    return li;
+  }));
+  document.getElementById('presentEquations').innerHTML = slide.equations.map(line => `<div class="math-line">${line}</div>`).join('');
+  compareCore.hidden = !slide.compare;
+  previousSlide.disabled = index === 0;
+  nextSlide.disabled = index === presentationSlides.length - 1;
+  [...dots.children].forEach((dot, i) => {
+    if (i === index) dot.setAttribute('aria-current', 'step');
+    else dot.removeAttribute('aria-current');
+  });
+  presentationBody.scrollTop = 0;
+
+  setCoreMaterial('ferrite');
+  state.freq = 50;
+  document.getElementById('selFreq').value = state.freq;
+  state.noLoad = false;
+  state.showFlux = true;
+  state.explode = slide.explode ?? false;
+  document.getElementById('chkNoLoad').checked = false;
+  document.getElementById('chkFlux').checked = true;
+  document.getElementById('chkExplode').checked = state.explode;
+  setPower(true);
+  if (slide.demo === 'sweep') state.records = [];
+  if (slide.summary && !sweepSheets.every(sheets => state.records.some(r => r.sheets === sheets && r.coreMaterial === 'ferrite'))) recordGapSweep();
+  setSheets(slide.sheets);
+  setProbeMode(slide.probe ?? 'v1');
+  setInstrumentTab(slide.tab ?? 'paneLive');
+  setSignalView(slide.signal ?? 'bh');
+  setDockMinimized(dockRight, btnRR, false);
+  moveToCameraPreset(slide.camera);
+  updateUI();
+  renderTableAndCharts();
+  instrumentBody.scrollTop = 0;
+  setPresentationHighlights(slide);
+  startSlideDemo(slide.demo);
+}
+
+function setPresentationMinimized(minimized) {
+  presentationBody.hidden = minimized;
+  minimizePresentation.textContent = minimized ? 'Expand' : 'Minimize';
+  minimizePresentation.setAttribute('aria-expanded', !minimized);
+  updatePresentationProjection();
+}
+
+function closePresentation() {
+  stopSlideDemo();
+  setPresentationHighlights();
+  presentation.hidden = true;
+  launchPresentation.setAttribute('aria-expanded', 'false');
+  setDockMinimized(dockLeft, btnRL, controlsWereMinimized);
+  setDockMinimized(dockRight, btnRR, instrumentWasMinimized);
+  updatePresentationProjection();
+  launchPresentation.focus();
+}
+
+presentationSlides.forEach((slide, i) => {
+  const dot = document.createElement('button');
+  dot.type = 'button';
+  dot.className = 'present-dot';
+  dot.textContent = i + 1;
+  dot.setAttribute('aria-label', `Slide ${i + 1}: ${slide.title}`);
+  dot.addEventListener('click', () => showSlide(i));
+  dots.append(dot);
+});
+launchPresentation.addEventListener('click', () => {
+  if (!presentation.hidden) {
+    closePresentation();
+    return;
+  }
+  controlsWereMinimized = dockLeft.classList.contains('minimized');
+  instrumentWasMinimized = dockRight.classList.contains('minimized');
+  presentation.hidden = false;
+  launchPresentation.setAttribute('aria-expanded', 'true');
+  setPresentationMinimized(false);
+  showSlide(0);
+  presentation.focus();
+});
+document.getElementById('btnPresentClose').addEventListener('click', closePresentation);
+minimizePresentation.addEventListener('click', () => setPresentationMinimized(!presentationBody.hidden));
+previousSlide.addEventListener('click', () => showSlide(currentSlide - 1));
+nextSlide.addEventListener('click', () => showSlide(currentSlide + 1));
+compareCore.addEventListener('click', () => {
+  stopSlideDemo();
+  setCoreMaterial(state.coreMaterial === 'iron' ? 'ferrite' : 'iron');
+  updateUI();
+});
+document.addEventListener('keydown', event => {
+  if (presentation.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closePresentation();
+  } else if (!event.target.closest('input, select, textarea, [contenteditable]') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    showSlide(currentSlide + (event.key === 'ArrowRight' ? 1 : -1));
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  updatePresentationProjection();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTime = null, lastJitter = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - (lastTime ?? now)) / 1000); lastTime = now;
+  animateProbeMotion(now);
+
+  if (camLerpTarget) {
+    camera.position.lerp(camLerpTarget, 0.08);
+    controls.target.lerp(camLookTarget, 0.08);
+    if (camera.position.distanceTo(camLerpTarget) < 0.03 && controls.target.distanceTo(camLookTarget) < 0.03) {
+      camera.position.copy(camLerpTarget);
+      controls.target.copy(camLookTarget);
+      cancelCameraMove();
+    }
+  } else if (zoomTargetDistance !== null) {
+    zoomOffset.subVectors(camera.position, controls.target);
+    const distance = zoomOffset.length();
+    const closeEnough = Math.abs(distance - zoomTargetDistance) < 0.005;
+    const nextDistance = closeEnough ? zoomTargetDistance
+      : THREE.MathUtils.lerp(distance, zoomTargetDistance, 1 - Math.exp(-18 * dt));
+    camera.position.copy(controls.target).add(zoomOffset.setLength(nextDistance));
+    if (closeEnough) zoomTargetDistance = null;
+  }
+  controls.update();
+  if (zoomTargetDistance === null) syncZoomSlider();
+
+  const targetGap = (state.sheets * 0.052) + (state.explode ? 1.15 : 0);
+  currentVisualGap += (targetGap - currentVisualGap) * 0.12;
+  const halfGap = currentVisualGap / 2;
+  leftE.position.x = -halfGap; rightE.position.x = halfGap;
+
+  for (let i = 0; i < 10; i++) {
+    const sm = sheetMeshes[i];
+    if (i < state.sheets) {
+      sm.visible = true;
+      const span = state.sheets * 0.044;
+      sm.position.x = -span/2 + (i + 0.5) * 0.044;
+    } else sm.visible = false;
+  }
+
+  updateMagneticField(halfGap, dt);
+
+  if (now - lastJitter > 700) {
+    lastJitter = now;
+    state.jitter = { vtot: 1+(Math.random()-0.5)*0.004, vr: 1+(Math.random()-0.5)*0.004, v1: 1+(Math.random()-0.5)*0.004, v2: 1+(Math.random()-0.5)*0.004 };
+    updateUI();
+  }
+  if (paneLive.classList.contains('active') && !dockRight.classList.contains('minimized') && now - lastSignalFrame > 32) {
+    if (!signalScope.hidden) drawScope(now);
+    else if (!signalBH.hidden && state.powerOn) drawBH(livePhysics, now);
+    lastSignalFrame = now;
+  }
+  renderer.render(scene, camera);
+}
+
+updateUI(); renderTableAndCharts(); requestAnimationFrame(animate);
+</script>
+</body>
+</html>
