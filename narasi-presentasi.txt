@@ -1,12 +1,12 @@
 NARASI VIDEO — RUGI ENERGI TRANSFORMATOR INTI FERIT EE33
-David · Radot · Callista · Luya · Widya
+David · Radot · Callista · Ulya · Widya
 
 Panduan rekaman: sekitar 6–8 menit. Nomor bagian mengikuti tombol Next di web.
 Catatan visual bukan bagian yang dibacakan. Angka selain ketebalan kertas
 dan celah bisa berubah sesuai pengaturan; sebutkan angka yang terlihat saat rekaman.
 
 01 — David | Latar belakang
-“Halo, kami David, Radot, Callista, Luya, dan Widya. Kita akan melihat
+“Halo, kami David, Radot, Callista, Ulya, dan Widya. Kita akan melihat
 bagaimana celah udara pada inti ferit EE33 memengaruhi rugi energi transformator.
 Energi yang tidak sampai ke beban sebagian besar berubah menjadi panas. Itu sebabnya
 rugi penting bagi efisiensi dan pendinginan. Pertanyaan kami: jika inti yang
@@ -60,7 +60,7 @@ tetap, penurunan L-m menaikkan arus magnetisasi. Dalam rangkaian lengkap,
 tegangan primer juga ikut berubah karena ada shunt. Jadi pembacaan I-satu
 adalah arus primer total; nilainya tidak sama dengan arus magnetisasi saja.”
 
-08 — Luya | Penurunan metode tiga voltmeter
+08 — Ulya | Penurunan metode tiga voltmeter
 “Probe berpindah otomatis di empat titik. Tiga pembacaan pada sisi primer
 adalah tegangan sumber, shunt, dan primer. Karena shunt resistif, tegangannya
 sefase dengan arus. Pada diagram Fasor 3VM, V-R mendatar, V-satu membentuk
@@ -73,7 +73,7 @@ adalah rugi daya. Dikalikan durasi, hasilnya rugi energi dalam joule.
 Bilah Aliran Daya membagi daya aktif primer menjadi daya beban, rugi
 tembaga, dan rugi inti.”
 
-09 — Luya | Osiloskop dan faktor daya
+09 — Ulya | Osiloskop dan faktor daya
 “Osiloskop memperlihatkan dua gelombang primer. Pada kondisi induktif,
 puncak arus muncul setelah puncak tegangan. Selisih waktu tersebut berkaitan
 dengan sudut fase fi. Untuk gelombang sinusoidal, faktor daya adalah kosinus
@@ -111,4 +111,4 @@ metode tiga voltmeter memberi daya aktif primer; selisih dengan daya beban
 memberi rugi daya transformator. Ketiga, pada pengaturan simulasi ini rugi
 tembaga mendominasi kenaikan rugi total, sementara efisiensi turun ketika
 celah bertambah. Ringkasan di layar memuat hasil kelima variasi. Saya David,
-bersama Radot, Callista, Luya, dan Widya. Terima kasih.”
+bersama Radot, Callista, Ulya, dan Widya. Terima kasih.”
